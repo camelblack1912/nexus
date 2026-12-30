@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<!-- iPhone 11 Viewport & Safe Area Optimizasyonu -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<!-- iOS Ana Ekrana Ekle (Tam Ekran PWA) Meta Etiketleri -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NEXUS v6.2">
+<meta name="theme-color" content="#050911">
+<title>NEXUS // Gelişim Terminali v6.2 (iPhone PWA)</title>
+
+<!-- Tailwind CSS CDN (İlk yüklemeden sonra tarayıcı önbelleğinden çalışır) -->
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+  :root {
+    --bg: #050911;
+    --panel: rgba(11, 22, 38, 0.88);
+    --panel-strong: rgba(8, 18, 32, 0.96);
+    --cyan: #00f0ff;
+    --green: #00ff9d;
+    --purple: #b86bff;
+    --amber: #ffb84d;
+    --coral: #ff5e7e;
+    --sky: #38bdf8;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * {
+    -webkit-tap-highlight-color: transparent;
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg);
+    color: #e8f7ff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow-x: hidden;
+    overscroll-behavior-y: none;
+    min-height: 100vh;
+  }
+
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  /* Arka plan animasyon canvas'ı */
+  #bg-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* Safe-area boşlukları */
+  .header-safe {
+    padding-top: calc(0.6rem + var(--safe-top));
+  }
+
+  .bottom-nav-safe {
+    padding-bottom: calc(0.5rem + var(--safe-bottom));
+  }
+
+  .main-scroll {
+    padding-top: calc(4.8rem + var(--safe-top));
+    padding-bottom: calc(5.4rem + var(--safe-bottom));
+    position: relative;
+    z-index: 1;
+  }
+
+  .cyber-card {
+    background: var(--panel);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: 16px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  }
+
+  .cyber-modal-bg {
+    background: rgba(2, 6, 12, 0.82);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  /* Özel kaydırma çubuğu */
+  ::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #050911;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #1a3a5c;
+    border-radius: 4px;
+  }
+
+  /* Dokunmatik buton hissi */
+  .tap-btn {
+    transition: transform 0.1s ease, opacity 0.15s ease;
+  }
+  .tap-btn:active {
+    transform: scale(0.96);
+    opacity: 0.9;
+  }
+</style>
+</head>
+<body>
+
+<!-- Arka Plan Cyber Grid & Parçacık Animasyonu -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- SABİT ÜST HEADER -->
+<header class="fixed top-0 left-0 right-0 z-30 header-safe px-3 pb-2.5 bg-[#081220]/95 border-b border-[#00f0ff]/40 backdrop-blur-md">
+  <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
+    <div class="min-w-0">
+      <div class="flex items-center gap-1.5">
+        <span class="mono text-[#00f0ff] font-bold text-sm tracking-wide">◈ NEXUS v6.2</span>
+        <span id="hdr-recall" class="mono text-[10px] px-1.5 py-0.5 rounded bg-[#0b2338] text-[#9cd0e0] border border-[#1a3e5c]">Tekrar: 10</span>
+      </div>
+      <div id="hdr-stats" class="mono text-[11px] text-[#00ff9d] font-semibold mt-0.5 truncate">
+        🔥 0G • LVL 1 • 0 XP
+      </div>
+    </div>
+
+    <!-- Hızlı İkon Butonları -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button onclick="openAchievements()" title="Başarımlar" class="tap-btn px-2.5 py-1.5 rounded-lg bg-[#3b2416] text-[#ff9f43] border border-[#ff9f43]/40 mono text-[11px] font-bold">
+        ★
+      </button>
+      <button onclick="openReport()" title="Haftalık Rapor" class="tap-btn px-2.5 py-1.5 rounded-lg bg-[#0d473b] text-[#00ff9d] border border-[#00ff9d]/40 mono text-[11px] font-bold">
+        📊
+      </button>
+      <button onclick="openBackup()" title="Yedekle / Yükle (JSON)" class="tap-btn px-2.5 py-1.5 rounded-lg bg-[#123447] text-[#38bdf8] border border-[#38bdf8]/40 mono text-[11px] font-bold">
+        💾
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ANA İÇERİK ALANI -->
+<main class="main-scroll px-3 max-w-lg mx-auto">
+
+  <!-- TAB 1: ARAŞTIRMA -->
+  <section id="tab-arastirma" class="space-y-3">
+    <div class="cyber-card border border-[#00ff9d]/70 p-4">
+      <div class="flex items-center justify-between mb-2">
+        <span class="mono text-xs font-bold text-[#00ff9d]">▸ ARAŞTIRMA KONUSU (100 • 3 ODAK)</span>
+        <span id="konu-meta" class="mono text-[11px] text-[#76a9b5]">✓ 0/100</span>
+      </div>
+
+      <!-- Ana Konu Checkbox -->
+      <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#050911]/70 border border-[#1a344f] mb-2.5 cursor-pointer">
+        <input id="chk-ana" type="checkbox" onchange="onKonuCheckChange()" class="mt-1 w-4 h-4 accent-[#00ff9d] shrink-0">
+        <span id="lbl-ana-konu" class="text-[15px] font-bold text-white leading-snug">Yükleniyor...</span>
+      </label>
+
+      <!-- 3 Alt Odak Checkbox -->
+      <div id="odaklar-container" class="space-y-2 pl-2 mb-3"></div>
+
+      <!-- Etiketler -->
+      <div class="flex flex-wrap gap-1.5 mb-3">
+        <span class="mono text-[10px] font-bold px-2 py-0.5 rounded bg-[#ff5e7e] text-[#050911]">AI YASAK</span>
+        <span class="mono text-[10px] font-bold px-2 py-0.5 rounded bg-[#ffb84d] text-[#050911]">EL YAZISI</span>
+        <span class="mono text-[10px] font-bold px-2 py-0.5 rounded bg-[#00ff9d] text-[#050911]">GOOGLE AKADEMİK</span>
+        <span class="mono text-[10px] font-bold px-2 py-0.5 rounded bg-[#00f0ff] text-[#050911]">30 DK ODAK</span>
+      </div>
+
+      <!-- Aksiyon Butonları -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="markTask('konu', true)" class="tap-btn py-3 rounded-xl bg-[#006b4e] text-white mono text-xs font-bold border border-[#00ff9d]/50">
+          ✓ YAPILDI (+40 XP)
+        </button>
+        <button onclick="markTask('konu', false)" class="tap-btn py-3 rounded-xl bg-[#3b2f13] text-[#ffb84d] mono text-xs font-bold border border-[#ffb84d]/40">
+          ↻ SONRA (ATLA)
+        </button>
+      </div>
+    </div>
+
+    <!-- 30 Dakika Odak Sayacı Kartı -->
+    <div class="cyber-card border border-[#00f0ff]/60 p-4 text-center">
+      <div class="mono text-[11px] text-[#76a9b5] mb-1">▸ 30 DAKİKA DERİN ODAK SAYACI</div>
+      <div id="timer-display" class="mono text-5xl font-bold text-[#00f0ff] tracking-wider my-2">30:00</div>
+      <div class="grid grid-cols-2 gap-2.5 mt-3">
+        <button id="btn-timer-toggle" onclick="toggleTimer()" class="tap-btn py-3 rounded-xl bg-[#008f7a] text-white mono text-xs font-bold">
+          BAŞLAT
+        </button>
+        <button onclick="resetTimer()" class="tap-btn py-3 rounded-xl bg-[#183047] text-[#9cd0e0] mono text-xs font-bold">
+          SIFIRLA
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: ÜLKELER -->
+  <section id="tab-ulkeler" class="hidden space-y-3">
+    <!-- Aktif Ülke Hedef Kartı -->
+    <div class="cyber-card border border-[#00f0ff]/70 p-4">
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="mono text-xs font-bold text-[#00f0ff]">▸ ÜLKE KEŞFİ & SUNUM (196)</span>
+        <span id="ulke-meta" class="mono text-[11px] text-[#76a9b5]">✓ 0/196</span>
+      </div>
+
+      <div id="lbl-aktif-ulke" class="text-xl font-extrabold text-white tracking-wide my-2">HEDEF: TÜRKİYE</div>
+      <div class="text-xs text-[#9cd0e0] font-medium mb-1.5">
+        Temel: Tarih • Coğrafya • Ekonomi | Sunum: Ailenden birine anlat
+      </div>
+      <div class="text-[11px] text-[#00ff9d] leading-relaxed mb-3">
+        Ek: Mutfak & Gastronomi • Bilim, Teknoloji & Mimari • Müzik, Sanat & Edebiyat • Yerel Gelenekler • İletişim Tarzı • İklim & Afet Dayanıklılığı
+      </div>
+
+      <!-- İlerleme Çubuğu -->
+      <div class="w-full h-2.5 rounded-full bg-[#050911] overflow-hidden border border-[#1a344f] mb-3">
+        <div id="ulke-progress-bar" class="h-full bg-[#00ff9d] transition-all duration-300" style="width: 0%"></div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="markTask('ulke', true)" class="tap-btn py-3 rounded-xl bg-[#0f3d5e] text-white mono text-xs font-bold border border-[#00f0ff]/50">
+          ✓ YAPILDI (+60 XP)
+        </button>
+        <button onclick="markTask('ulke', false)" class="tap-btn py-3 rounded-xl bg-[#3b2f13] text-[#ffb84d] mono text-xs font-bold border border-[#ffb84d]/40">
+          ↻ SONRA (ATLA)
+        </button>
+      </div>
+    </div>
+
+    <!-- 196 Ülke Arama & Dokunarak İşaretleme Grid'i -->
+    <div class="cyber-card border border-[#1f3b5c] p-3.5">
+      <div class="flex items-center gap-2 mb-2.5">
+        <input id="ulke-search" type="text" oninput="renderCountryGrid()" placeholder="Ülke ara (ör. Vatikan, Japonya)..."
+          class="flex-1 px-3 py-2 rounded-xl bg-[#050911] text-white placeholder-[#5a7994] border border-[#1f3b5c] text-xs focus:outline-none focus:border-[#00f0ff]">
+        <button id="btn-ulke-filter" onclick="toggleCountryFilter()" class="tap-btn px-2.5 py-2 rounded-xl bg-[#0b1f33] text-[#00f0ff] border border-[#00f0ff]/40 mono text-[10px] font-bold shrink-0">
+          TÜMÜ
+        </button>
+      </div>
+      <div id="ulke-grid" class="grid grid-cols-2 gap-1.5 max-h-[46vh] overflow-y-auto pr-1"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: GÖREVLER (DÜZENLEME, ÇEVİRİ, PROBLEM, HIZLI DOZ) -->
+  <section id="tab-gorevler" class="hidden space-y-3">
+    <!-- Alt Kategori Hapları -->
+    <div class="flex gap-1.5 overflow-x-auto pb-1">
+      <button onclick="selectSubTask('duzenleme')" id="pill-duzenleme" class="tap-btn px-3 py-1.5 rounded-full mono text-[11px] font-bold shrink-0 bg-[#ffb84d] text-[#050911]">Düzenleme</button>
+      <button onclick="selectSubTask('ceviri')" id="pill-ceviri" class="tap-btn px-3 py-1.5 rounded-full mono text-[11px] font-bold shrink-0 bg-[#0b1626] text-[#b86bff] border border-[#b86bff]/50">Çeviri (13 Dil)</button>
+      <button onclick="selectSubTask('problem')" id="pill-problem" class="tap-btn px-3 py-1.5 rounded-full mono text-[11px] font-bold shrink-0 bg-[#0b1626] text-[#ff5e7e] border border-[#ff5e7e]/50">Problem</button>
+      <button onclick="selectSubTask('hizli')" id="pill-hizli" class="tap-btn px-3 py-1.5 rounded-full mono text-[11px] font-bold shrink-0 bg-[#0b1626] text-[#38bdf8] border border-[#38bdf8]/50">Hızlı Doz</button>
+    </div>
+
+    <!-- Kart: Düzenleme -->
+    <div id="card-duzenleme" class="cyber-card border border-[#ffb84d]/70 p-4">
+      <div class="flex items-center justify-between mb-2">
+        <span class="mono text-xs font-bold text-[#ffb84d]">▸ DÜZENLEME GÖREVİ (50)</span>
+        <span id="duz-meta" class="mono text-[11px] text-[#76a9b5]">✓ 0/50</span>
+      </div>
+      <p id="lbl-duzenleme" class="text-[14px] text-[#e8f7ff] leading-relaxed min-h-[72px] mb-4"></p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="markTask('duzenleme', true)" class="tap-btn py-3 rounded-xl bg-[#006b4e] text-white mono text-xs font-bold">✓ YAPILDI (+30 XP)</button>
+        <button onclick="markTask('duzenleme', false)" class="tap-btn py-3 rounded-xl bg-[#3b2f13] text-[#ffb84d] mono text-xs font-bold">↻ ATLA</button>
+      </div>
+    </div>
+
+    <!-- Kart: Çeviri (13 Dil - 390) -->
+    <div id="card-ceviri" class="cyber-card border border-[#b86bff]/70 p-4 hidden">
+      <div class="flex items-center justify-between mb-1">
+        <span class="mono text-xs font-bold text-[#b86bff]">▸ ÇEVİRİ • 13 DİL (390)</span>
+        <span id="cev-meta" class="mono text-[11px] text-[#76a9b5]">✓ 0/390</span>
+      </div>
+      <div class="flex items-center justify-between mb-2.5">
+        <span id="cev-mod" class="mono text-[10px] font-bold text-[#00f0ff]">MOD: %80 Kolay / %20 Orta</span>
+        <button onclick="openLangProgress()" class="tap-btn mono text-[10px] font-bold px-2 py-1 rounded-lg bg-[#2b1947] text-[#b86bff] border border-[#b86bff]/40">
+          13 DİL (%)
+        </button>
+      </div>
+      <p id="lbl-ceviri" class="text-[14px] text-[#e8f7ff] leading-relaxed min-h-[72px] mb-4"></p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="markTask('ceviri', true)" class="tap-btn py-3 rounded-xl bg-[#006b4e] text-white mono text-xs font-bold">✓ YAPILDI</button>
+        <button onclick="markTask('ceviri', false)" class="tap-btn py-3 rounded-xl bg-[#3b2f13] text-[#ffb84d] mono text-xs font-bold">↻ ATLA</button>
+      </div>
+    </div>
+
+    <!-- Kart: Problem (50) -->
+    <div id="card-problem" class="cyber-card border border-[#ff5e7e]/70 p-4 hidden">
+      <div class="flex items-center justify-between mb-2">
+        <span class="mono text-xs font-bold text-[#ff5e7e]">▸ KARMAŞIK PROBLEM (50)</span>
+        <span id="prob-meta" class="mono text-[11px] text-[#76a9b5]">✓ 0/50</span>
+      </div>
+      <p id="lbl-problem" class="text-[14px] text-[#e8f7ff] leading-relaxed min-h-[72px] mb-4"></p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="markTask('problem', true)" class="tap-btn py-3 rounded-xl bg-[#006b4e] text-white mono text-xs font-bold">✓ YAPILDI (+50 XP)</button>
+        <button onclick="markTask('problem', false)" class="tap-btn py-3 rounded-xl bg-[#3b2f13] text-[#ffb84d] mono text-xs font-bold">↻ ATLA</button>
+      </div>
+    </div>
+
+    <!-- Kart: Hızlı Doz (70) -->
+    <div id="card-hizli" class="cyber-card border border-[#38bdf8]/70 p-4 hidden">
+      <div class="flex items-center justify-between mb-1">
+        <span class="mono text-xs font-bold text-[#38bdf8]">▸ HIZLI DOZ • 5-10 DK (70)</span>
+        <span id="hizli-meta" class="mono text-[11px] text-[#76a9b5]">✓ 0/70</span>
+      </div>
+      <div class="mono text-[10px] font-bold text-[#00ff9d] mb-2">Zihinsel Isınma • Sınav Haftası Seri Koruyucu (+15 XP)</div>
+      <p id="lbl-hizli" class="text-[14px] text-[#e8f7ff] leading-relaxed min-h-[72px] mb-4"></p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="markTask('hizli', true)" class="tap-btn py-3 rounded-xl bg-[#006b4e] text-white mono text-xs font-bold">✓ YAPILDI (+15 XP)</button>
+        <button onclick="markTask('hizli', false)" class="tap-btn py-3 rounded-xl bg-[#3b2f13] text-[#ffb84d] mono text-xs font-bold">↻ ATLA</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: SÖZLÜK -->
+  <section id="tab-sozluk" class="hidden space-y-3">
+    <div class="cyber-card border border-[#00f0ff]/60 p-3.5">
+      <div class="flex items-center justify-between mb-2">
+        <span class="mono text-xs font-bold text-[#00f0ff]">▸ KİŞİSEL SÖZLÜK & ORTAK KÖK</span>
+        <span id="sozluk-count" class="mono text-[11px] text-[#00ff9d]">0 kayıt</span>
+      </div>
+      <div class="grid grid-cols-2 gap-2 mb-2">
+        <select id="sz-dil" class="px-2.5 py-2 rounded-xl bg-[#050911] text-white border border-[#1f3b5c] text-xs"></select>
+        <input id="sz-kelime" type="text" placeholder="Kelime..." class="px-2.5 py-2 rounded-xl bg-[#050911] text-white border border-[#1f3b5c] text-xs">
+      </div>
+      <input id="sz-anlam" type="text" placeholder="Anlamı..." class="w-full px-2.5 py-2 rounded-xl bg-[#050911] text-white border border-[#1f3b5c] text-xs mb-2">
+      <input id="sz-kok" type="text" placeholder="Ortak kök / benzerlik notu (isteğe bağlı)..." class="w-full px-2.5 py-2 rounded-xl bg-[#050911] text-[#00ff9d] border border-[#1f3b5c] text-xs mb-2.5">
+      <button onclick="addWord()" class="tap-btn w-full py-2.5 rounded-xl bg-[#008f7a] text-white mono text-xs font-bold">+ SÖZLÜĞE EKLE</button>
+    </div>
+
+    <div class="cyber-card border border-[#1f3b5c] p-3.5">
+      <input id="sz-search" type="text" oninput="renderDictionary()" placeholder="Kelime, anlam veya kök ara..."
+        class="w-full px-3 py-2 rounded-xl bg-[#050911] text-white placeholder-[#5a7994] border border-[#1f3b5c] text-xs mb-2.5 focus:outline-none focus:border-[#00f0ff]">
+      <div id="sozluk-list" class="space-y-2 max-h-[42vh] overflow-y-auto pr-1"></div>
+    </div>
+  </section>
+
+  <!-- TAB 5: GEÇMİŞ -->
+  <section id="tab-gecmis" class="hidden space-y-3">
+    <div class="flex gap-1.5 overflow-x-auto pb-1" id="gecmis-kat-bar"></div>
+    <div class="cyber-card border border-[#00ff9d]/50 p-3.5">
+      <div id="gecmis-tamam-title" class="mono text-xs font-bold text-[#00ff9d] mb-2">✓ TAMAMLANANLAR (0)</div>
+      <div id="gecmis-tamam-list" class="space-y-1.5 max-h-[26vh] overflow-y-auto text-xs text-[#9cd0e0]"></div>
+    </div>
+    <div class="cyber-card border border-[#ffb84d]/50 p-3.5">
+      <div id="gecmis-atla-title" class="mono text-xs font-bold text-[#ffb84d] mb-2">↻ ATLANAN / BEKLEYENLER (0)</div>
+      <div id="gecmis-atla-list" class="space-y-1.5 max-h-[26vh] overflow-y-auto text-xs text-[#ffd580]"></div>
+    </div>
+  </section>
+
+</main>
+
+<!-- SABİT ALT SEKME ÇUBUĞU (iPhone 11 Safe-Area Uyumlu) -->
+<nav class="fixed bottom-0 left-0 right-0 z-30 bottom-nav-safe px-2 pt-2 bg-[#081220]/95 border-t border-[#00f0ff]/35 backdrop-blur-md">
+  <div class="max-w-lg mx-auto grid grid-cols-5 gap-1">
+    <button onclick="switchTab('arastirma')" id="nav-arastirma" class="tap-btn flex flex-col items-center py-1 rounded-xl text-[#00ff9d] bg-[#00ff9d]/10">
+      <span class="text-base leading-none">🔬</span>
+      <span class="mono text-[9px] font-bold mt-1">Araştırma</span>
+    </button>
+    <button onclick="switchTab('ulkeler')" id="nav-ulkeler" class="tap-btn flex flex-col items-center py-1 rounded-xl text-[#76a9b5]">
+      <span class="text-base leading-none">🌍</span>
+      <span class="mono text-[9px] font-bold mt-1">Ülkeler</span>
+    </button>
+    <button onclick="switchTab('gorevler')" id="nav-gorevler" class="tap-btn flex flex-col items-center py-1 rounded-xl text-[#76a9b5]">
+      <span class="text-base leading-none">⚡</span>
+      <span class="mono text-[9px] font-bold mt-1">Görevler</span>
+    </button>
+    <button onclick="switchTab('sozluk')" id="nav-sozluk" class="tap-btn flex flex-col items-center py-1 rounded-xl text-[#76a9b5]">
+      <span class="text-base leading-none">📖</span>
+      <span class="mono text-[9px] font-bold mt-1">Sözlük</span>
+    </button>
+    <button onclick="switchTab('gecmis')" id="nav-gecmis" class="tap-btn flex flex-col items-center py-1 rounded-xl text-[#76a9b5]">
+      <span class="text-base leading-none">↺</span>
+      <span class="mono text-[9px] font-bold mt-1">Geçmiş</span>
+    </button>
+  </div>
+</nav>
+
+<!-- GENEL MODAL KABUĞU -->
+<div id="modal-overlay" class="hidden fixed inset-0 z-50 cyber-modal-bg flex items-center justify-center p-4" onclick="closeModalOnBg(event)">
+  <div class="cyber-card border border-[#00f0ff]/70 w-full max-w-md max-h-[82vh] flex flex-col overflow-hidden bg-[#081220]">
+    <div class="flex items-center justify-between px-4 py-3 border-b border-[#1a344f]">
+      <h3 id="modal-title" class="mono text-xs font-bold text-[#00f0ff]">BAŞLIK</h3>
+      <button onclick="closeModal()" class="tap-btn px-2.5 py-1 rounded-lg bg-[#183047] text-[#e8f7ff] mono text-xs font-bold">✕</button>
+    </div>
+    <div id="modal-body" class="p-4 overflow-y-auto text-xs text-[#e8f7ff] space-y-2.5"></div>
+  </div>
+</div>
+
+<!-- BİLDİRİM TOAST (alert yerine) -->
+<div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] hidden px-4 py-2 rounded-xl bg-[#006b4e] text-white mono text-xs font-bold border border-[#00ff9d] shadow-lg"></div>
+
+<script>
+/* =========================================================
+   VERİ SETLERİ (PC NEXUS v6.2 ile %100 uyumlu)
+========================================================= */
+const STORAGE_KEY = "nexus_veri_v62";
+
+const MIKRO_ULKELER_SET = new Set([
+  "Vatikan","Monako","San Marino","Liechtenstein","Andorra","Malta","Singapur","Bahreyn",
+  "Maldivler","Seyşeller","Mauritius","Komorlar","Yeşil Burun Adaları","Sao Tome ve Principe",
+  "Antigua ve Barbuda","Barbados","Dominika","Grenada","Saint Kitts ve Nevis","Saint Lucia",
+  "Saint Vincent ve Grenadinler","Trinidad ve Tobago","Fiji","Kiribati","Marshall Adaları",
+  "Mikronezya","Nauru","Palau","Samoa","Solomon Adaları","Tonga","Tuvalu","Vanuatu"
+]);
+
+const ULKELER_196 = [
+  "Afganistan","Almanya","Amerika Birleşik Devletleri","Andorra","Angola","Antigua ve Barbuda",
+  "Arjantin","Arnavutluk","Avustralya","Avusturya","Azerbaycan","Bahamalar","Bahreyn",
+  "Bangladeş","Barbados","Belarus","Belçika","Belize","Benin","Birleşik Arap Emirlikleri",
+  "Birleşik Krallık","Bolivya","Bosna-Hersek","Botsvana","Brezilya","Brunei","Bulgaristan",
+  "Burkina Faso","Burundi","Butan","Cezayir","Cibuti","Çad","Çekya","Çin","Danimarka",
+  "Doğu Timor","Dominik Cumhuriyeti","Dominika","Ekvador","Ekvator Ginesi","El Salvador",
+  "Endonezya","Eritre","Ermenistan","Estonya","Esvatini","Etiyopya","Fas","Fiji",
+  "Fildişi Sahili","Filipinler","Filistin","Finlandiya","Fransa","Gabon","Gambiya","Gana",
+  "Gine","Gine-Bissau","Grenada","Guatemala","Guyana","Güney Afrika","Güney Kore",
+  "Güney Sudan","Gürcistan","Haiti","Hırvatistan","Hindistan","Hollanda","Honduras","Irak",
+  "İran","İrlanda","İspanya","İsrail","İsveç","İsviçre","İtalya","İzlanda","Jamaika",
+  "Japonya","Kamboçya","Kamerun","Kanada","Karadağ","Katar","Kazakistan","Kenya",
+  "Kıbrıs Cumhuriyeti","Kırgızistan","Kiribati","Kolombiya","Komorlar","Kongo Cumhuriyeti",
+  "Kongo Demokratik Cumhuriyeti","Kosova","Kosta Rika","Kuveyt","Kuzey Kore",
+  "Kuzey Makedonya","Küba","Laos","Lesotho","Letonya","Liberya","Libya","Liechtenstein",
+  "Litvanya","Lübnan","Lüksemburg","Macaristan","Madagaskar","Malavi","Maldivler","Malezya",
+  "Mali","Malta","Marshall Adaları","Meksika","Mısır","Mikronezya","Moğolistan","Moldova",
+  "Monako","Moritanya","Mauritius","Mozambik","Myanmar","Namibya","Nauru","Nepal","Nijer",
+  "Nijerya","Nikaragua","Norveç","Orta Afrika Cumhuriyeti","Özbekistan","Pakistan","Palau",
+  "Panama","Papua Yeni Gine","Paraguay","Peru","Polonya","Portekiz","Romanya","Ruanda",
+  "Rusya","Saint Kitts ve Nevis","Saint Lucia","Saint Vincent ve Grenadinler","Samoa",
+  "San Marino","Sao Tome ve Principe","Senegal","Seyşeller","Sırbistan","Sierra Leone",
+  "Singapur","Slovakya","Slovenya","Solomon Adaları","Somali","Sri Lanka","Sudan","Surinam",
+  "Suriye","Suudi Arabistan","Şili","Tacikistan","Tanzanya","Tayland","Tayvan","Togo",
+  "Tonga","Trinidad ve Tobago","Tunus","Tuvalu","Türkiye","Türkmenistan","Uganda","Ukrayna",
+  "Umman","Uruguay","Ürdün","Vanuatu","Vatikan","Venezuela","Vietnam","Yemen","Yeni Zelanda",
+  "Yeşil Burun Adaları","Yunanistan","Zambiya","Zimbabve"
+];
+
+const ARASTIRMA_KONULARI = [
+  ["Derin Deniz Ekosistemleri ve Biyolüminesans", ["Kimyasal ışık üretim mekanizması","Avlanma ve kamuflaj stratejileri","Aşırı basınçta hücresel adaptasyon"]],
+  ["Süperiletkenlerin Tarihi ve Maglev Trenleri", ["Meissner etkisi","Kritik sıcaklık ve soğutma sorunları","Manyetik raylı sistem verimliliği"]],
+  ["Mezopotamya'da İlk Yazı ve Muhasebe", ["Kil tabletlerin ticari kullanımı","Çivi yazısının edebi evrimi","Erken devlet bürokrasisi"]],
+  ["Kriptografi: Enigma'dan Kuantum Şifrelemeye", ["Enigma'nın rotor mekanizması","Asal sayı tabanlı RSA şifreleme","Kuantum anahtar dağıtımı (QKD)"]],
+  ["Biyomimikri: Doğadan İlham Alan Mühendislik", ["Shinkansen treninin yalıçapkını tasarımı","Köpekbalığı derisi sürtünme azaltımı","Lotus etkisi ve yüzey kimyası"]],
+  ["Büyük İskender'in Lojistik Stratejileri", ["Uzun menzilli ikmal hatları","Kuşatma mühendisliği","Coğrafyaya göre ordu düzeni"]],
+  ["Karbon Fiber ve Kompozit Malzemeler", ["Fiber yönlenmesi ve anizotropi","Matris malzemelerin rolü","Delaminasyon ve hasar analizi"]],
+  ["Antik Roma Betonunun Dayanım Sırrı", ["Volkanik kül (puzolan) tepkimeleri","Kendi kendini onaran kireç parçaları","Deniz suyuyla sertleşme mekanizması"]],
+  ["Uyku Döngüleri ve REM Uykusu", ["Hafıza konsolidasyonu süreci","Glifatik sistem ve sinaptik temizlik","Uyku yoksunluğunun bilişsel etkileri"]],
+  ["Kıtaların Kayması ve Pangea", ["Levha tektoniği kanıtları","Okyanus sırtı yayılması","Deprem kuşaklarının oluşumu"]],
+  ["Oyun Teorisi ve Nash Dengesi", ["Tutuklu ikilemi","Ekonomide fiyat rekabeti","Evrimsel oyun teorisi"]],
+  ["Kuzey Işıkları ve Güneş Rüzgarları", ["Manyetosfer etkileşimi","Gazların ışıma dalga boyları","Güneş fırtınalarının uydulara etkisi"]],
+  ["Japon Kintsugi Sanatı ve Onarım", ["Urushi reçinesi kimyası","Altın tozuyla seramik birleştirme","Kusursuzluk felsefesi"]],
+  ["Veba Salgınlarının Avrupa Ekonomisine Etkisi", ["İşgücü kıtlığı ve ücret artışı","Feodalizmin çözülüş süreci","Şehirleşme ve ticaret değişimi"]],
+  ["Güneş Yelkenleri ve Uzay İtkisi", ["Foton momentumu transferi","Ultra ince yansıtıcı filmler","Derin uzayda hızlanma eğrisi"]],
+  ["Ses Dalgaları ve Akustik Levitasyon", ["Duran dalgalar ve düğüm noktaları","Basınç gradyanı kuvveti","Temassız malzeme taşıma"]],
+  ["İpek Yolu'nda Bilimsel Etkileşim", ["Kağıt ve barutun yayılımı","Astronomi ve tıp aktarımı","Kervansaray lojistik ağı"]],
+  ["İnsan Gözünün Evrimi ve Renk Algısı", ["Koni ve çubuk hücreleri","UV ve kızılötesi gören türler","Kör noktanın beyinde tamamlanması"]],
+  ["Buzulların Erimesi ve Okyanus Akıntıları", ["Termohalin dolaşım mekanizması","Gulf Stream'in Avrupa iklimine etkisi","Tuzluluk dengesi değişimleri"]],
+  ["Lazer Teknolojisi ve Uygulamaları", ["Uyarılmış emisyon prensibi","Tıpta hassas cerrahi kullanımı","Fiber optik ve sanayi kesimi"]],
+  ["Zaman Algısı Neden Hızlanır?", ["Yeni anı yoğunluğu hipotezi","Dopamin ve biyolojik saat ilişkisi","Dikkat dağılımının süre algısına etkisi"]],
+  ["Yarı İletkenler ve Transistörün İcadı", ["Bant aralığı ve doping işlemi","MOSFET çalışma mantığı","Moore Yasası'nın fiziksel sınırları"]],
+  ["Mimarlıkta Altın Oran ve Fibonacci", ["Tarihi yapılarda estetik oranlar","Taşıyıcı sistemlerde denge","Doğadaki spiral dizilimlerle benzerlik"]],
+  ["Derin Uzay İletişimi ve Voyager", ["Düşük güçlü radyo sinyalleri","Sinyal-gürültü (SNR) oranı","Derin Uzay Ağı (DSN) antenleri"]],
+  ["Volkanik Kışlar ve İklim Değişikliği", ["Stratosferik sülfat aerosolleri","1816 Yazsız Yıl olayı","Tarım ve tarih üzerindeki etkileri"]],
+  ["Bakteriyofajlar ve Antibiyotik Direnci", ["Fajların bakteriye tutunması","Seçici tedavi avantajları","Klinik uygulamadaki zorluklar"]],
+  ["Gökdelenlerde Rüzgar Sönümleyiciler", ["Rezonans frekansı kontrolü","Taipei 101 sarkaç sistemi","Aktif vs pasif sönümleme"]],
+  ["Dil Aileleri ve Hint-Avrupa Dilleri", ["Karşılaştırmalı dilbilim","Ses kayması yasaları (Grimm)","Ölü dillerin yeniden inşası"]],
+  ["Grafen ve 2D Malzemeler", ["Tek atom kalınlığında karbon ağı","Yüksek elektron hareketliliği","Seri üretim ve maliyet engelleri"]],
+  ["Kuşların Manyetik Alan Navigasyonu", ["Kriptokrom proteinleri","Kuantum dolaşıklık hipotezi","Güneş/yıldız pusulasıyla uyum"]],
+  ["Turing Testi ve Hesaplanabilirlik", ["Durma problemi (Halting Problem)","Algoritmik sınırlar","Modern yapay zeka ile farkı"]],
+  ["Eski Mısır Mumyalama Kimyası", ["Natron tuzu ve dehidrasyon","Reçine ve yağların koruyucu rolü","Oksijen temasını kesme yöntemleri"]],
+  ["Piezoelektrik Malzemeler", ["Kristal yapı asimetrisi","Titreşimden enerji hasadı","Sensör ve aktüatör uygulamaları"]],
+  ["Kök Hücre ve iPSC Teknolojisi", ["Hücresel yeniden programlama","Doku mühendisliğinde kullanım","Etik ve güvenlik sınırları"]],
+  ["Venedik'in Ahşap Kazıkları", ["Oksijensiz çamurda çürümenin önlenmesi","Ahşabın mineralleşerek taşlaşması","Yüksek gelgit (Acqua Alta) sorunları"]],
+  ["Sirkadiyen Ritim ve Hormonlar", ["Melatonin-kortizol dengesi","Mavi ışığın reseptörlere etkisi","Vardiya çalışmasının sağlık maliyeti"]],
+  ["Karanlık Madde Kanıtları", ["Galaksi dönüş eğrileri","Kütleçekimsel mercekleme","Doğrudan gözlem deneyleri"]],
+  ["Terracotta Askerleri Pigmentleri", ["Han Moru sentezi","Hava temasıyla solma sorunu","Antik seri üretim kalıpları"]],
+  ["Yüksek Entropili Alaşımlar (HEA)", ["Çok elementli katı çözelti","Yüksek sıcaklık dayanımı","Havacılık ve türbin uygulamaları"]],
+  ["Ekonomik Balonlar: Lale ve 2008", ["Sürü psikolojisi dinamikleri","Kaldıraç ve likidite riski","Kriz sonrası düzenlemeler"]],
+  ["Mantar Ağı (Mycelium) Ekosistemi", ["Mikorizal simbiyoz yapısı","Ağaçlar arası besin transferi","Stres sinyallerinin iletimi"]],
+  ["Fraktal Geometri ve Doğadaki Desenler", ["Mandelbrot kümesi matematiği","Kıyı şeridi paradoksu","Akciğer ve damar ağlarında fraktallar"]],
+  ["Osmanlı'da Lonca Teşkilatı", ["Narh (fiyat kontrolü) sistemi","Çıraklık-ustalık eğitimi","Kalite ve tüketici koruma"]],
+  ["Denizaltı Fiber Optik Kabloları", ["Tam iç yansıma fiziği","Okyanus tabanı tekrarlayıcıları","Gemi çapalarına karşı koruma"]],
+  ["Katalizörlerin Tepkimedeki Rolü", ["Aktivasyon enerjisi düşüşü","Otomotiv katalitik konvertörleri","Zehirlenme ve ömür sorunları"]],
+  ["Termal Görüntüleme Teknolojisi", ["Kara cisim ışıması","Mikrobolometre sensör yapısı","Enerji kaybı ve tıpta kullanım"]],
+  ["Maya Takvimi ve Astronomi", ["Venüs döngü hesaplamaları","Uzun Sayım takvim yapısı","Güneş dönencesi mimarisi"]],
+  ["Nükleer Füzyon: Tokamak ve Stellarator", ["Manyetik plazma hapsetme","Enerji kazanç faktörü (Q)","Tritium yakıt döngüsü"]],
+  ["Bilişsel Önyargılar ve Karar Tuzakları", ["Batık maliyet yanılgısı","Doğrulama önyargısı","Çapalama (anchoring) etkisi"]],
+  ["Sinaptik Budama ve Nöroplastisite", ["Gelişim döneminde bağlantı eleme","Yetişkinlikte yeni beceri öğrenme","Beyin hasarı sonrası adaptasyon"]],
+  ["Süperkritik Akışkanlar", ["Kritik nokta ötesi faz davranışı","Kafeinsizleştirme işlemleri","Çevre dostu çözücü avantajı"]],
+  ["Vikinglerin Güneş Taşı", ["İzlanda spar kristali çift kırılması","Bulutlu havada polarizasyon tespiti","Deneysel doğrulama sonuçları"]],
+  ["Biyoçözünür Polimerler (PLA/PHA)", ["Endüstriyel kompost şartları","Mekanik dayanım sınırları","Mikroplastik azaltımındaki rolü"]],
+  ["Rönesans Perspektif Geometrisi", ["Tek kaçış noktası kuralları","Matematik ve sanat birleşimi","Görsel derinlik algısı"]],
+  ["Yüksek İrtifa Fizyolojisi", ["Oksijen kısmi basıncı düşüşü","Aklimatizasyon ve alyuvar artışı","Dağ hastalığı mekanizması"]],
+  ["Yıldızların Yaşam Döngüsü", ["Nükleer füzyon basamakları","Demir sınırında süpernova","Nötron yıldızı ve karadelik oluşumu"]],
+  ["Şehirlerde Isı Adası Etkisi", ["Albedo ve yüzey ısınması","Yeşil çatı ve su öğelerinin etkisi","Rüzgar koridoru planlaması"]],
+  ["GPS Sistemlerinde Görelilik", ["Özel görelilik zaman genleşmesi","Genel görelilik kütleçekim etkisi","Günlük konum hatası düzeltmesi"]],
+  ["Korozyon ve Katodik Koruma", ["Elektrokimyasal pil oluşumu","Kurban anot (Zn/Mg) kullanımı","Deniz yapıları ve boru hatları"]],
+  ["Antikythera Mekanizması", ["Diferansiyel dişli geometrisi","Ay ve güneş tutulma tahmini","Antik Yunan metal işçiliği"]],
+  ["Müzikte Armoni ve Frekanslar", ["Pisagor akort oranları","Doğuşkanlar (overtones) serisi","Konsonans ve disonans fiziği"]],
+  ["Otonom Araçlarda LiDAR", ["Uçuş süresi (ToF) ölçümü","3B nokta bulutu oluşturma","Sis/yağmur altında performans sınırı"]],
+  ["Bağırsak Mikrobiyomu ve Bağışıklık", ["Bağırsak-beyin ekseni","Kısa zincirli yağ asitleri","Probiyotik ve diyet etkileşimi"]],
+  ["Tünel Kazma Makineleri (TBM)", ["Zemin basıncı dengeleme","Segman yerleştirme süreci","Sert kaya vs yumuşak zemin kesicileri"]],
+  ["Hafıza Sarayı (Loci Yöntemi)", ["Mekansal belleğin nörolojisi","Sözel bilgiyi görselleştirme","Hafıza yarışmalarındaki kullanımı"]],
+  ["Karbon-14 Tarihlendirme", ["Radyoaktif yarı ömür hesabı","Atmosferik kalibrasyon eğrileri","50.000 yıl üst sınırı"]],
+  ["Toryum Reaktörleri", ["Eriyik tuz reaktörü tasarımı","Uranyuma göre atık profili","Malzeme korozyonu zorlukları"]],
+  ["Rayleigh Saçılması ve Gökyüzü", ["Dalga boyu ve saçılma şiddeti","Gün batımında kızıl tonlar","Diğer gezegenlerin gökyüzü renkleri"]],
+  ["İnka Deprem Taş İşçiliği", ["Harçsız poligonal taş uyumu","Esnek duvar salınımı","Dağlık arazide lojistik"]],
+  ["Termodinamik ve Entropi", ["Tersinmez süreçler ve ısı kaybı","İstatistiksel mikro durumlar","Zamanın oku kavramı"]],
+  ["Aerogel: En Hafif Katı", ["Süperkritik kurutma yöntemi","Nanogözenekli ısı yalıtımı","Kırılganlık sorunu"]],
+  ["Hammurabi Kanunları", ["Yazılı hukukun başlangıcı","Kısas ilkesi ve sınıf farkları","Ticaret ve borç düzenlemeleri"]],
+  ["Mercan Resiflerinde Ağarma", ["Zooxanthellae simbiyozu","Okyanus asitlenmesi etkisi","Resif restorasyon yöntemleri"]],
+  ["Sürü Zekası (Swarm Intelligence)", ["Karınca kolonisi optimizasyonu","Arı dansı ve iletişim","Otonom drone sürüleri"]],
+  ["Fotoelektrik Olay ve Güneş Pili", ["Shockley-Queisser verim limiti","Perovskit-silikon tandem hücreler","Sıcaklığın verime etkisi"]],
+  ["Beytülhikme ve Çeviri Hareketi", ["Antik Yunan metinlerinin korunması","Optik ve cebir gelişimleri","Bilimsel metodolojinin temelleri"]],
+  ["Şekil Hafızalı Alaşımlar (Nitinol)", ["Östenit-martenzit faz dönüşümü","Süperelastisite özelliği","Medikal stent ve aktüatörler"]],
+  ["Sinestezi Nörobiyolojisi", ["Duyular arası çapraz aktivasyon","Genetik ve gelişimsel faktörler","Hafıza ve yaratıcılık ilişkisi"]],
+  ["Sismik Taban İzolatörleri", ["Yapısal periyodu kaydırma","Kauçuk-kurşun çekirdekli yataklar","Bina hasarsızlık hedefleri"]],
+  ["Kağıt Paranın İcadı ve Enflasyon", ["Song Hanedanlığı banknotları","Altın standardından çıkış","Fiat para ve güven ekonomisi"]],
+  ["Triboloji: Sürtünme ve Aşınma", ["Yüzey pürüzlülüğü teması","Sınır ve hidrodinamik yağlama","Endüstriyel enerji kayıpları"]],
+  ["Rüyaların Evrimsel İşlevi", ["Tehdit simülasyonu teorisi","Duygusal regülasyon","Yaratıcı problem çözme"]],
+  ["Ötegezegen Keşif Yöntemleri", ["Geçiş (transit) fotometrisi","Radyal hız (Doppler) ölçümü","Yaşanabilir bölge kriterleri"]],
+  ["Tuzun Tarihsel Stratejisi", ["Gıda saklamada ozmotik etki","Devlet vergileri ve yollar","Mutfak ve ekonomi ilişkisi"]],
+  ["3D Biyoyazıcılarla Doku Üretimi", ["Biyo-mürekkep malzemeleri","Damarlanma (vaskülarizasyon) engeli","Kişiselleştirilmiş implantlar"]],
+  ["Seyirci (Bystander) Etkisi", ["Sorumluluk dağılması","Sosyal kanıt yanılgısı","Müdahaleyi artırma stratejileri"]],
+  ["Buhar Makinesi ve Sanayi", ["Newcomen vs James Watt","Ayrı yoğuşturucu verimi","Ulaşım ve fabrika devrimi"]],
+  ["Elektrokromik Akıllı Camlar", ["İyon göçü mekanizması","Binalarda soğutma tasarrufu","Tepki süresi ve maliyet"]],
+  ["Şok Dondurma ve Hücre Yapısı", ["Buz kristali boyutu kontrolü","Hücre zarı hasarını önleme","Gıda dokusu ve besin değeri"]],
+  ["Kutup Canlılarında Adaptasyon", ["Antifriz proteinleri","Yağ tabakası ve ısı yalıtımı","Kış uykusu metabolizması"]],
+  ["Sonik Patlama ve Mach Konisi", ["Sıkıştırılabilir akışkan fiziği","Şok dalgası birleşmesi","Sessiz süpersonik tasarım"]],
+  ["Epigenetik ve DNA Metilasyonu", ["Çevresel stresin gen ifadesine etkisi","Histon modifikasyonları","Kuşaklar arası aktarım tartışması"]],
+  ["Uçak Kanadında Kaldırma Kuvveti", ["Hücum açısı ve basınç farkı","Stall (perdövites) durumu","Winglet (kanat ucu) tasarımı"]],
+  ["Zhang Heng Sismografı", ["İç sarkaç mekanizması","Deprem yön tespiti","Modern sismometrelerle karşılaştırma"]],
+  ["Plasebo ve Nosebo Etkisi", ["Beklenti ve endorfin salınımı","Klinik deneylerde çift kör test","Olumsuz beklentinin yan etkileri"]],
+  ["Ters Ozmoz Su Arıtma", ["Yarı geçirgen membran fiziği","Enerji geri kazanım cihazları","Tuzlu atık (brine) yönetimi"]],
+  ["Kültürel Evrim ve Memetik", ["Fikirlerin taklit ve seçilimi","Dil ve kültür yayılım hızı","Dijital ağlarda memetik evrim"]],
+  ["Faraday Kafesi ve Yıldırım", ["Elektrostatik ekranlama","Uçak gövdelerinde yıldırım koruması","EMC laboratuvar uygulamaları"]],
+  ["Kriyo-Elektron Mikroskopisi", ["Vitrifiye buzda örnek sabitleme","Atomik çözünürlüklü 3B model","Protein yapısı çözümlemesi"]],
+  ["Haritacılık: Piri Reis ve Mercator", ["Projeksiyon bozulma oranları","Denizcilikte kerteriz doğruluğu","Uydu haritalamaya geçiş"]]
+];
+
+const DUZENLEME_GOREVLERI = [
+  "Masaüstündeki ve bilgisayardaki dosyaları proje/tarih yerine kullanım sıklığına göre yeni klasörlere ayır.",
+  "Çalışma masandaki eşyaları ergonomik erişim bölgesine (her gün / haftada bir / ayda bir) göre yeniden yerleştir.",
+  "Kitaplığını veya defterlerini boyut yerine konu veya okuma önceliği sistemine göre diz.",
+  "Gardırobundaki kıyafetleri mevsim yerine kullanım senaryosuna (ev, okul, dışarı, spor) göre grupla.",
+  "Telefonundaki uygulamaları alışık olduğun düzenin dışına çıkarıp tek elle en hızlı erişilen düzene al.",
+  "Haftalık ders/çalışma programını klasik liste yerine zaman bloklaması (time-blocking) sistemine göre kur.",
+  "Kapı girişinde anahtar, cüzdan, kulaklık ve kartlar için sabit bir 'giriş-çıkış istasyonu' oluştur.",
+  "Çekmecelerindeki kabloları, şarj aletlerini ve küçük elektronik parçaları etiketleyerek ayır.",
+  "E-posta gelen kutunu 'Okunacak, İşlem Bekleyen, Arşiv' etiketleriyle sadeleştir.",
+  "Fotoğraf galerindeki son 3 aylık görüntüleri albümlere ayırıp gereksiz ekran görüntülerini temizle.",
+  "Dağınık fikir ve proje notlarını tek bir ana indeks (içindekiler) sisteminde topla.",
+  "Mutfaktaki sık kullandığın araç-gereçleri kullanım sırası mantığına göre yeniden diz.",
+  "Müzik çalma listelerini tür yerine odaklanma temposuna göre düzenle.",
+  "Cüzdanını ve sırt çantanı boşalt; her gözü sabit bir kategoriye ata.",
+  "Günlük yapılacaklar listeni Eisenhower Matrisi'ne (Acil/Önemli) göre 4 kategoriye ayır.",
+  "Yatak başucunu uyku kalitesini artıracak 'sıfır elektronik' düzenine geçir.",
+  "Odanın aydınlatma veya eşya yerleşimini görsel dikkat dağıtıcıları sıfırlayan minimal bir açıyla kurgula.",
+  "Sadece 2 dakikada erişmen gereken 'acil durum / hızlı çıkış' köşesi oluştur.",
+  "Kahve, çay ve su içme köşeni sabah hızını artıracak tek adımlık bir düzene getir.",
+  "Ayakkabı ve mont alanını hava durumuna ve kullanım sıklığına göre organize et.",
+  "Evdeki bitkilerin/hobi malzemelerinin bakım çizelgesini haftalık görünür bir kontrol sistemine çevir.",
+  "Bilgisayarındaki İndirilenler klasörünü dosya türüne göre tamamen ayırıp arşivle.",
+  "Telefon bildirim ayarlarını sadece gerçekten önemli uyarılar kalacak şekilde sadeleştir.",
+  "Önemli belgeleri tarih damgalı tek bir fiziksel dosyada topla.",
+  "Çalışma ortamındaki görsel notları (post-it, kağıt) tek bir panoda standartlaştır.",
+  "Haftalık harcama kalemlerini 'Zorunlu, Gelişim, Keyfi' sistemine göre düzenle.",
+  "Kişisel bakım eşyalarını sabah/akşam kullanım sırasına göre sol-sağ hizasına yerleştir.",
+  "Masanın altındaki ve priz çevresindeki kablo karmaşasını yön ve etiket sistemine göre düzenle.",
+  "Haftalık çalışma notlarını gözden geçirip tek sayfalık özet kart formatına indirge.",
+  "Evde birikmiş tamir/bakım bekleyen eşyaları tek bir kutuda toplayıp öncelik sırasına diz.",
+  "Kıyafet çekmecelerini dikey katlama yöntemine göre yeniden düzenleyip tüm parçaları görünür kıl.",
+  "Çalışma masasının sol/sağ yarısını 'Dijital Alan' ve 'Analog/Kağıt Alan' olarak ayır.",
+  "Buzdolabındaki yiyecekleri tüketim önceliği raflarına göre diz.",
+  "Tüm kırtasiye malzemelerini işlev ve kullanım sıklığına göre grupla.",
+  "Bilgisayarındaki ders slaytlarını 'ders kodu + hafta + konu' şablonuyla adlandır.",
+  "Mutfak tezgahındaki gereksiz eşyaları kaldırıp sadece günlük temel 3 eşyayı bırak.",
+  "Evdeki yedek pil, vida, bant ve yapıştırıcıları şeffaf kutularda 'mini atölye' sistemine göre sırala.",
+  "Mesajlaşma gruplarını 'Okul/İş, Aile, Arkadaş, Hobi' klasörlerine ayır.",
+  "Haftalık yemek hazırlığını kolaylaştırmak için kuru gıdaları görünür kaplara aktar.",
+  "Çalışma koltuğu ve monitör yüksekliğini ergonomik açı sistemine göre yeniden ayarla.",
+  "Spor ve dışarı çıkış ekipmanlarını kapıya yakın tek bir 'hazırlık istasyonunda' topla.",
+  "Evdeki bez çanta ve geri dönüşüm poşetlerini düzenli bir köşede birleştir.",
+  "Yıllık hedeflerini '1 Ay, 6 Ay, 1 Yıl' panosu şeklinde yeniden organize et.",
+  "Toplu taşıma veya seyahat çantanı baştan aşağı yenile.",
+  "Evdeki ilaç/ilk yardım malzemelerini son kullanma tarihine göre öne/arkaya sıralı sisteme geçir.",
+  "Banyo veya mutfak rafındaki ürünleri 'en ağır en altta' güvenlik sistemine göre diz.",
+  "Evdeki kargo kutularını ve ambalaj atıklarını düzenli bir geri dönüşüm istasyonu yap.",
+  "Haftalık temizlik ve çamaşır işlerini günlere dağıtılmış mikro-rutine çevir.",
+  "Kullanmadığın 10 eşyayı ayırıp 'Sat, Bağışla, Geri Dönüştür' olarak 3 ayrı kutuda topla.",
+  "Sabah evden çıkmadan önceki son 10 dakikanı kolaylaştıracak bir 'geceden hazırlık' alanı düzenle."
+];
+
+const DILLER = ["Japonca","Çince","Rusça","İngilizce","Fransızca","Almanca","İspanyolca","İtalyanca","Portekizce","Arapça","Sanskritçe","Felemenkçe","Lehçe"];
+
+const KOLAY_SABLONLAR = [
+  "Alfabe/temel ses sisteminden 8 yeni ses/harf öğren ve sesli okuyup Türkçe okunuşunu yaz.",
+  "Temel selamlaşma ve vedalaşma ifadelerinden 5 tanesini telaffuzlarıyla Türkçeye çevir.",
+  "1-10 arası sayıları öğren, her biriyle kısa bir fiyat/adet ifadesi yazıp Türkçeye aktar.",
+  "Günlük nezaket kalıplarını (lütfen, teşekkür, özür, rica ederim) bağlamlarıyla Türkçeye çevir.",
+  "Haftanın günlerini öğren ve kendi programından 3 kısa cümle oluşturup Türkçeye çevir.",
+  "Temel zamirleri (ben, sen, o, biz) öğrenip her biriyle en basit isim cümlesini kur.",
+  "Renklerden 7 tanesini öğren ve odandaki 5 eşyayı tanımlayıp Türkçeye çevir.",
+  "Aile bireyleri kelimelerini öğrenip 3 tanıtım cümlesi çevir.",
+  "Mevsimler ve hava durumuyla ilgili 6 temel kelimeyi kısa cümlelerde kullanıp Türkçeye çevir.",
+  "Saat sorma ve tam saatleri söyleme kalıbını öğrenip 3 örnek diyaloğu Türkçeye çevir.",
+  "Yön/yer belirten 6 temel kelimeyi (sağ, sol, iç, dış, üst, alt) öğrenip Türkçeyle eşleştir.",
+  "Temel yiyecek/içeceklerden 8 kelime öğrenip 'istiyorum' kalıbıyla 3 cümle çevir.",
+  "Soru kelimelerini (kim, ne, nerede, ne zaman) öğrenip 4 basit soru-cevap çevir.",
+  "Günlük sık kullanılan 8 sıfatı zıtlarıyla Türkçeye çevir.",
+  "Kendini 3 kısa cümleyle tanıtma kalıbını yaz, sesli oku ve Türkçeye aktar."
+];
+
+const ORTA_SABLONLAR = [
+  "Kısa bir restoran veya kafe sipariş diyaloğunu doğal Türkçe konuşma diline çevir.",
+  "Şimdiki zamanda sık kullanılan 6 fiilin çekimini öğrenip günlük rutinini anlatan 4 cümle çevir.",
+  "Geçmiş zaman yapısını incele ve dün yaptığın 4 şeyi yazıp Türkçeye çevir.",
+  "Sık kullanılan 3 deyimi veya halk ifadesini Türkçe deyim karşılığıyla karşılaştır.",
+  "Bir ulaşım/metro veya havaalanı anons metnini sade ve doğru Türkçeye çevir.",
+  "Olumsuz cümle ve soru birleşimini kullanarak 5 kısa günlük diyalog cümlesi çevir.",
+  "Kısa bir gezi/şehir tanıtımı paragrafını kültürel kavramları koruyarak Türkçeye uyarla.",
+  "Kendi yazdığın 4 cümlelik bir kısa hikayeyi bu dile çevirmeye çalışıp kontrol et.",
+  "Bir yemek tarifindeki 6 temel talimatı doğru emir kipiyle Türkçeye çevir.",
+  "Bu dildeki 5 'sahte dost' veya çok anlamlı kelimeyi analiz et."
+];
+
+const ZOR_SABLONLAR = [
+  "Kısa bir haber başlığı ve ilk paragrafını tarafsız tonu koruyarak Türkçeye çevir.",
+  "Edebi bir betimleme veya şiir kıtasını ritim ve metafor bütünlüğünü kaybetmeden Türkçeye uyarla.",
+  "Bir felsefi alıntı veya tarihi konuşmadan 3-4 cümleyi dönem üslubuyla Türkçeye çevir.",
+  "Bilimsel/teknik bir özet (abstract) parçasını terminolojiyi araştırarak akıcı Türkçeye aktar.",
+  "Bir atasözünün veya kültürel şakanın kökenini araştırıp aynı etkiyi veren Türkçe karşılığını yaz."
+];
+
+const CEVIRI_HAVUZU = [];
+const CEVIRI_MAP = {};
+DILLER.forEach(dil => {
+  KOLAY_SABLONLAR.forEach((s, i) => {
+    const obj = { id: `${dil}_K_${i+1}`, dil, seviye: "KOLAY", metin: `[${dil.toUpperCase()} • KOLAY ${i+1}/15] ${s}` };
+    CEVIRI_HAVUZU.push(obj); CEVIRI_MAP[obj.id] = obj;
+  });
+  ORTA_SABLONLAR.forEach((s, i) => {
+    const obj = { id: `${dil}_O_${i+1}`, dil, seviye: "ORTA", metin: `[${dil.toUpperCase()} • ORTA ${i+1}/10] ${s}` };
+    CEVIRI_HAVUZU.push(obj); CEVIRI_MAP[obj.id] = obj;
+  });
+  ZOR_SABLONLAR.forEach((s, i) => {
+    const obj = { id: `${dil}_Z_${i+1}`, dil, seviye: "ZOR", metin: `[${dil.toUpperCase()} • ZOR ${i+1}/5] ${s}` };
+    CEVIRI_HAVUZU.push(obj); CEVIRI_MAP[obj.id] = obj;
+  });
+});
+
+const PROBLEM_GOREVLERI = [
+  "Günlük zamanını 5 parçaya bölerek en büyük verimsizliği bul. Çözüm planın hangi koşullarda başarısız olur?",
+  "Evin/odanın aylık enerji veya malzeme tüketimini %20 azaltma problemini 5 adıma böl.",
+  "Hiç bilmediğin bir beceriyi 30 günde öğrenme planını 5 parçaya böl ve çöküş koşulunu yaz.",
+  "Kısıtlı bütçeyle 1 aylık dengeli beslenme veya proje planını 5 parçaya böl.",
+  "Mühendislik/matematik temelli zor bir problemi 5 parçaya böl ve başarısızlık modlarını yaz.",
+  "Şehir içi ulaşımda harcadığın süreyi %30 kısaltma problemini 5 parçaya böl.",
+  "Büyük bir okul/iş projesini sıfırdan teslime 5 parçaya böl. En zayıf halka nedir?",
+  "Çalışma ortamındaki gürültü ve dikkat dağıtıcıları minimuma indirmeyi 5 parçaya böl.",
+  "Bir organizasyonu (gezi, etkinlik, sunum) 5 lojistik parçaya böl ve riskleri belirle.",
+  "Ekran/telefon süreni günde 2 saatin altına düşürmeyi 5 adıma böl.",
+  "Bir malzemenin veya cihazın kullanım ömrünü 2 katına çıkarma problemini 5 parçaya böl.",
+  "Büyük bir bilgi yığınını 1 haftada öğrenmeyi 5 parçaya böl ve kırılma noktalarını bul.",
+  "Evdeki atık miktarını %50 azaltma problemini 5 parçaya böl.",
+  "Bir iletişim anlaşmazlığını 5 objektif parçaya böl ve engelleri belirle.",
+  "Kısıtlı bütçeyle 6 aylık acil durum fonu oluşturmayı 5 parçaya böl.",
+  "Düzenli spor ve esneklik alışkanlığı kazanmayı 5 parçaya böl.",
+  "Bilgisayarda/evde sık yaşanan teknik bir arızayı kök neden analiziyle 5 parçaya böl.",
+  "Karmaşık bir yemek/üretim sürecini zaman yönetimi açısından 5 parçaya böl.",
+  "Topluluk önünde ikna edici bir konuşma yapma problemini 5 parçaya böl.",
+  "Bilimsel bir hipotezi sıfırdan test etme sürecini 5 parçaya böl.",
+  "Aynı anda yürütülen 3 farklı sorumluluğu çakıştırmadan yönetmeyi 5 parçaya böl.",
+  "Odanın depolama kapasitesini yeni eşya almadan %25 artırmayı 5 parçaya böl.",
+  "Bilmediğin bir şehre minimum maliyetle 3 günlük gezi planlamayı 5 parçaya böl.",
+  "Bir alışkanlığı (ör. erken uyanma) 1 yıl sürdürmeyi 5 parçaya böl.",
+  "Büyük bir veri/not yığınını hızlı aranabilir hale getirmeyi 5 parçaya böl.",
+  "Evde sıfır maliyetle ısı/ışık konforunu artırma problemini 5 parçaya böl.",
+  "Yeni bir yazılım veya CAD aracında ustalaşma sürecini 5 parçaya böl.",
+  "Bir grubun ortak karar alma hızını 2 katına çıkarma problemini 5 parçaya böl.",
+  "Haftalık uyku kalitesini iyileştirme problemini 5 parçaya böl.",
+  "Karmaşık bir sistemin enerji/maliyet kayıplarını tespit etmeyi 5 parçaya böl.",
+  "Su veya elektrik kesintisinde 48 saat dayanma planını 5 parçaya böl.",
+  "Yabancı bir dilde akıcı konuşma seviyesine çıkma problemini 5 parçaya böl.",
+  "Kişisel bütçeyi enflasyona karşı koruma problemini 5 parçaya böl.",
+  "Küçük bir odada/balkonda sürdürülebilir bitki yetiştirme problemini 5 parçaya böl.",
+  "Karmaşık bir algoritmayı hata olmadan yazma sürecini 5 parçaya böl.",
+  "Ortak çalışma alanında maksimum odaklanma stratejisini 5 parçaya böl.",
+  "Uzun bir seyahat sırasında bitki/evcil hayvan bakımını 5 parçaya böl.",
+  "Bir şehrin trafik sıkışıklığını azaltmayı 5 mühendislik/politika parçasına böl.",
+  "El yapımı mekanik bir prototipin sürtünme ve boşluk sorununu 5 parçaya böl.",
+  "İki farklı seçenek arasında objektif karar verme matrisini 5 parçaya böl.",
+  "Aylık dijital abonelik ve harcamaları optimize etmeyi 5 parçaya böl.",
+  "Eski fotoğrafları ve belgeleri kayıpsız dijitalleştirme sürecini 5 parçaya böl.",
+  "20 dakikalık sunumu 5 dakikaya indirme problemini 5 parçaya böl.",
+  "Bir arkadaş grubunu aynı tarih ve bütçede buluşturmayı 5 parçaya böl.",
+  "Bir cihazın aşırı ısınma problemini termodinamik açıdan 5 parçaya böl.",
+  "Odaklanma dayanıklılığını 20 dk'dan 90 dk'ya çıkarmayı 5 parçaya böl.",
+  "Evde gıda israfını sıfıra yaklaştırma problemini 5 parçaya böl.",
+  "Çok dilli bir ekibin iletişim hatalarını azaltmayı 5 parçaya böl.",
+  "10 bölümlük bir podcast/blog serisini sürdürmeyi 5 parçaya böl.",
+  "Günlük stres ve zihinsel yorgunluğu ölçülebilir şekilde azaltmayı 5 parçaya böl."
+];
+
+const HIZLI_DOZ_GOREVLERI = [
+  "Çalıştığın son konuyu deftere bakmadan 3 madde halinde kağıda yaz, sonra açıp kontrol et.",
+  "Bugün çözdüğün en kritik 1 kavramı 10 yaşındaki birine anlatırmış gibi 3 cümleyle özetle.",
+  "5 dakikalık aktif hatırlama: dünkü derste işlenen en önemli 5 başlığı sırala.",
+  "Kendi kendine bir sınav sorusu uydur ve çözümün ilk 2 adımını yaz.",
+  "Eski ders notlarından rastgele 1 sayfa aç, 2 dk oku, kapat ve 4 anahtar kelime yaz.",
+  "Sözlüğünden rastgele 3 kelime seç; üçünü aynı kısa hikayede (2-3 cümle) kullan.",
+  "Son çalıştığın formülün her değişkeninin birimini veya anlamını bakmadan yaz.",
+  "5 dk zihninden iki basamaklı sayıları çarpıp/bölerek (ör. 47×13) zihinsel ısınma yap.",
+  "En çok takıldığın 1 noktayı 'Neden anlamadım?' sorusuyla tek paragrafta teşhis et.",
+  "Bir kavram haritası çiz: 1 ana başlık ortada, 4 alt bağlantısını oklarla ekle.",
+  "Hiç bilmediğin bir teknik terimin kökenini tahmin et, sonra sözlükten bak.",
+  "Ekran başında farkında olmadan harcadığın süreyi tahmin et ve yarın için 1 kural yaz.",
+  "Gözlerin kapalı 2 dk boyunca odandaki 10 eşyayı konumlarıyla zihninde haritalandır.",
+  "Çalıştığın konudan bir 'doğru/yanlış' tuzağı (sınavda şaşırtabilecek 2 detay) belirle.",
+  "Bir nesne seç (kalem, kupa) ve mühendislik açısından 3 iyileştirme fikri yaz.",
+  "Dün izlediğin veya okuduğun 1 argümanı karşıt görüşüyle yaz.",
+  "Notlarının kenarına 3 adet 'sınavda çıkabilir' soru başlığı ekle.",
+  "Türkçe bir atasözünü bildiğin yabancı dillerden birine en yakın anlamıyla çevir.",
+  "5 dk içinde masandaki son 1 haftalık dağınıklığı tek bir mantıklı yığına indirge.",
+  "2 farklı kavram arasındaki 1 benzerliği ve 1 temel farkı T-tablosuyla göster.",
+  "Bugün için kendine 1 'en verimsiz alışkanlık' teşhisi koy ve çözümünü yaz.",
+  "Rastgele 1 ülke seç; başkenti, komşuları ve 1 ekonomik özelliğini hatırlamaya çalış.",
+  "Çözemediğin bir soruyu tersten (hedeften geriye doğru) 2 adım analiz et.",
+  "Bir paragraflık teknik metni anlam kaybı olmadan tek bir özet cümleye indirge.",
+  "Bugün öğrendiğin 1 bilgiyi günlük hayattaki somut bir örnekle eşleştir.",
+  "60 saniye boyunca 10 rastgele sayı yaz, kapat ve tersten hatırlamayı dene.",
+  "Sonraki 48 saati 3 öncelik bloğuna böl (Olmazsa Olmaz / İyi Olur / Ertele).",
+  "Eski bir sınav sorusunu aç; çözmeden sadece 'ilk hangi yöntem kullanılır?' karar ver.",
+  "Kendi el yazınla 5 teknik kavramı kısaltma kullanmadan hızlıca tanımla.",
+  "Günlük rutininde zaman kaybettiren 1 sürtünme noktasını bul ve 2 dk'lık kural yaz.",
+  "5 dk boyunca kısa bir paragraf oku, ardından hiç bakmadan sesli özetle.",
+  "Bugünkü en zor konu için 3 maddelik 'hata yapmama kontrol listesi' oluştur.",
+  "Haftanın günlerinden birini seç ve o gün ne çalıştığını hatırlayıp 2 cümleyle yaz.",
+  "Bildiğin bir yabancı dilde 5 zıt anlamlı kelime çifti yaz.",
+  "Bir grafik veya tablo seç, 2 dakikada sadece en kritik 2 çıkarımını yaz.",
+  "Haftalık hedefini engelleyecek 1 riski ve ona karşı B planını tek cümleyle yaz.",
+  "Zihninde 100'den geriye 7'şer 7'şer (100, 93, 86...) hiç duraksamadan say.",
+  "Bugün yaptığın 1 dikkatsizliği 'kök neden' olarak 1 cümlede analiz et.",
+  "Çalıştığın konudan 1 'uç durum' (0 veya sonsuz olursa ne olur?) sorusu sor.",
+  "Defterindeki dağınık 3 notu tek bir küçük özet kutusunda (flashcard) birleştir.",
+  "Bilmediğin bir dili hatırlayıp o dile ait 3 kelimeyi telaffuzlarıyla sesli tekrarla.",
+  "Yaklaşan sınav için hangi konularda '%80', hangilerinde '%30' hazır olduğunu listele.",
+  "Bir arkadaşının aynı konuyu yanlış anladığını varsay; 3 cümlelik düzeltme yaz.",
+  "5 dk içinde masandaki 1 eşyanın yerini daha ergonomik bir konumla değiştir.",
+  "Bugün çözdüğün 1 sorunun sayılarını değiştirip sonucun nasıl etkileneceğini tahmin et.",
+  "2 dk boyunca sadece gözünün önündeki bir nesneyi tüm detaylarıyla zihninde betimle.",
+  "Son 3 günde araştırdığın 1 görevin ana fikrini sesli olarak 30 saniyede anlat.",
+  "Türkçe veya İngilizce 3 kelimenin ortak kökünü bulup not et.",
+  "Bir sonraki çalışma bloğun için 'bitiş kriterini' ölçülebilir şekilde yaz.",
+  "Sınav stresi için gerçekçi 1 hatırlatma ve 1 mini ilk adım yaz.",
+  "Bir bilimsel/tarihsel olayı 'Neden oldu? -> Ne değişti?' zinciriyle özetle.",
+  "Notlarında kullandığın 3 sembolü/kısaltmayı gözden geçir, 1 tanesini netleştir.",
+  "Dün ertelediğin 1 küçük işin sadece ilk %10'unu başlat.",
+  "Bugünkü performansına 1-10 arası puan ver ve 1 artırmak için tek sebep yaz.",
+  "Bildiğin bir yabancı dilde şu an bulunduğun odayı 3 basit cümleyle tarif et.",
+  "Çalıştığın konudan 1 'eğer şu koşul olmasaydı ne olurdu?' sorusu kur.",
+  "60 sn içinde 'A' harfiyle başlamayan 10 farklı bilim/mühendislik terimi say.",
+  "Kendi notlarında en anlaşılmaz 2 satırı temizle veya aç.",
+  "Gelecek 1 haftada enerjini en çok tüketecek güne 'hafif mod' planı koy.",
+  "Sık karıştırdığın 1 kuralı kendine özgü kısa bir şifre/akronimle kodla.",
+  "5 dk sessiz kalıp zihnini en çok meşgul eden 3 düşünceyi önem sırasına diz.",
+  "Bir önceki araştırma konundan 3 spesifik detayı bakmadan hatırlamaya çalış.",
+  "Bir tanım cümlesi seç, en kritik 2 kelimeyi çıkarıp kendi kelimelerinle yeniden kur.",
+  "Büyük bir ödev başlığını 3 alt parçaya bölüp her birine tahmini dakika yaz.",
+  "Bugünkü 'en verimli 30 dakikanı' neyin mümkün kıldığını tek cümleyle tespit et.",
+  "Yarınki ders için sadece 2 kaynağı hazırla, kalan sekmeleri/dosyaları kapat.",
+  "İki farklı derste ortak geçen 1 kavramı (ör. enerji, denge, oran) yakalayıp farkını yaz.",
+  "'Şu an bilmediğim en kritik 1 şey ne?' diye sor ve cevabı yarının ilk maddesi yap.",
+  "Sözlü sınav provası: bugün çalıştığın 1 konuyu 60 saniye akıcı anlat.",
+  "Bugün tamamladığın en küçük işi ve yarınki ilk hedefini 2 cümleyle kilitle."
+];
+
+/* =========================================================
+   UYGULAMA DURUMU & LOCALSTORAGE
+========================================================= */
+let veri = null;
+let timerSeconds = 30 * 60;
+let timerRunning = false;
+let timerInterval = null;
+let ulkeFilterMode = "ALL"; // ALL | DONE | TODO
+let activeSubTask = "duzenleme";
+let activeGecmisKat = "konu";
+
+function todayStr(offsetDays = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function randChoice(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function weightedTranslationPick(tamamSet, currentId = null) {
+  const kalan = CEVIRI_HAVUZU.filter(g => !tamamSet.has(g.id) && g.id !== currentId);
+  if (!kalan.length) return randChoice(CEVIRI_HAVUZU);
+
+  const kolaylar = kalan.filter(g => g.seviye === "KOLAY");
+  const ortalar = kalan.filter(g => g.seviye === "ORTA");
+  const zorlar = kalan.filter(g => g.seviye === "ZOR");
+
+  if (kolaylar.length) {
+    if (Math.random() < 0.80 || !ortalar.length) return randChoice(kolaylar);
+    return randChoice(ortalar);
+  }
+  if (ortalar.length && zorlar.length) {
+    return Math.random() < 0.60 ? randChoice(ortalar) : randChoice(zorlar);
+  }
+  return randChoice(ortalar.length ? ortalar : zorlar);
+}
+
+function newEmptyData() {
+  const firstCev = weightedTranslationPick(new Set());
+  return {
+    aktif: {
+      konu_idx: Math.floor(Math.random() * ARASTIRMA_KONULARI.length),
+      ulke: randChoice(ULKELER_196),
+      duzenleme: randChoice(DUZENLEME_GOREVLERI),
+      ceviri_id: firstCev.id,
+      problem: randChoice(PROBLEM_GOREVLERI),
+      hizli: randChoice(HIZLI_DOZ_GOREVLERI)
+    },
+    tamamlanan: { konu: [], ulke: [], duzenleme: [], ceviri: [], problem: [], hizli: [] },
+    atlanan: { konu: [], ulke: [], duzenleme: [], ceviri: [], problem: [], hizli: [] },
+    konu_detay: {},
+    seri: { gun: 0, son_tarih: "", xp: 0 },
+    tamamlanan_kayit: [],
+    sozluk: [],
+    toplam_biten_sayac: 0
+  };
+}
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return saveData(newEmptyData());
+    const v = JSON.parse(raw);
+    if (!v || !v.aktif || !v.seri) return saveData(newEmptyData());
+    v.tamamlanan_kayit = v.tamamlanan_kayit || [];
+    v.sozluk = v.sozluk || [];
+    v.toplam_biten_sayac = v.toplam_biten_sayac ?? v.tamamlanan_kayit.length;
+    v.tamamlanan.hizli = v.tamamlanan.hizli || [];
+    v.atlanan.hizli = v.atlanan.hizli || [];
+    v.aktif.hizli = v.aktif.hizli || randChoice(HIZLI_DOZ_GOREVLERI);
+    return v;
+  } catch (e) {
+    return saveData(newEmptyData());
+  }
+}
+
+function saveData(obj = null) {
+  const target = obj || veri;
+  veri = target;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(target));
+  } catch (e) {
+    showToast("Depolama hatası!", true);
+  }
+  return target;
+}
+
+function showToast(msg, isWarn = false) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className = `fixed top-20 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-xl mono text-xs font-bold shadow-lg border ${
+    isWarn ? "bg-[#3b1925] text-[#ff5e7e] border-[#ff5e7e]" : "bg-[#006b4e] text-white border-[#00ff9d]"
+  }`;
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.add("hidden"), 2100);
+}
+
+/* =========================================================
+   SERİ, GÖREV İŞARETLEME & HESAPLAMALAR
+========================================================= */
+function updateStreak(xpAdd) {
+  const bugun = todayStr(0);
+  const dun = todayStr(-1);
+  if (veri.seri.son_tarih === bugun) {
+    // aynı gün
+  } else if (veri.seri.son_tarih === dun) {
+    veri.seri.gun += 1;
+    veri.seri.son_tarih = bugun;
+  } else {
+    veri.seri.gun = 1;
+    veri.seri.son_tarih = bugun;
+  }
+  veri.seri.xp += xpAdd;
+}
+
+function pickNext(kategori, havuz, mevcut) {
+  const tamam = new Set(veri.tamamlanan[kategori]);
+  const atla = veri.atlanan[kategori].filter(x => x !== mevcut && !tamam.has(x));
+  if (kategori === "ceviri") {
+    return weightedTranslationPick(tamam, mevcut).id;
+  }
+  if (atla.length && Math.random() < 0.40) return randChoice(atla);
+  const unseen = havuz.filter(x => !tamam.has(x) && !atla.includes(x) && x !== mevcut);
+  if (unseen.length) return randChoice(unseen);
+  if (atla.length) return randChoice(atla);
+  veri.tamamlanan[kategori] = [];
+  return randChoice(havuz);
+}
+
+function markTask(kategori, done) {
+  const aktif = veri.aktif;
+  const bugun = todayStr(0);
+  let mevcut, havuz, okunabilir, xp;
+
+  if (kategori === "konu") {
+    mevcut = String(aktif.konu_idx);
+    havuz = ARASTIRMA_KONULARI.map((_, i) => String(i));
+    okunabilir = ARASTIRMA_KONULARI[aktif.konu_idx][0];
+    xp = 40;
+  } else if (kategori === "ulke") {
+    mevcut = aktif.ulke;
+    havuz = ULKELER_196;
+    okunabilir = mevcut;
+    xp = 60;
+  } else if (kategori === "duzenleme") {
+    mevcut = aktif.duzenleme;
+    havuz = DUZENLEME_GOREVLERI;
+    okunabilir = mevcut;
+    xp = 30;
+  } else if (kategori === "ceviri") {
+    mevcut = aktif.ceviri_id;
+    havuz = CEVIRI_HAVUZU.map(g => g.id);
+    const sev = CEVIRI_MAP[mevcut].seviye;
+    okunabilir = CEVIRI_MAP[mevcut].metin;
+    xp = sev === "KOLAY" ? 20 : (sev === "ORTA" ? 35 : 55);
+  } else if (kategori === "hizli") {
+    mevcut = aktif.hizli;
+    havuz = HIZLI_DOZ_GOREVLERI;
+    okunabilir = mevcut;
+    xp = 15;
+  } else {
+    mevcut = aktif.problem;
+    havuz = PROBLEM_GOREVLERI;
+    okunabilir = mevcut;
+    xp = 50;
+  }
+
+  let triggerRecall = false;
+  if (done) {
+    if (!veri.tamamlanan[kategori].includes(mevcut)) {
+      veri.tamamlanan[kategori].push(mevcut);
+      veri.tamamlanan_kayit.push({
+        tarih: bugun,
+        kategori: kategori.toUpperCase(),
+        kat_sira: veri.tamamlanan[kategori].length,
+        metin: okunabilir
+      });
+      veri.toplam_biten_sayac = (veri.toplam_biten_sayac || 0) + 1;
+      if (veri.toplam_biten_sayac % 10 === 0) triggerRecall = true;
+    }
+    veri.atlanan[kategori] = veri.atlanan[kategori].filter(x => x !== mevcut);
+    updateStreak(xp);
+    showToast(`✓ Tamamlandı (+${xp} XP)`);
+  } else {
+    if (!veri.tamamlanan[kategori].includes(mevcut) && !veri.atlanan[kategori].includes(mevcut)) {
+      veri.atlanan[kategori].push(mevcut);
+    }
+    showToast("↻ Bekleyenlere alındı", true);
+  }
+
+  const next = pickNext(kategori, havuz, mevcut);
+  if (kategori === "konu") aktif.konu_idx = Number(next);
+  else if (kategori === "ceviri") aktif.ceviri_id = next;
+  else aktif[kategori] = next;
+
+  saveData();
+  renderAll();
+  if (triggerRecall) openRecallModal();
+}
+
+function calcLangPct(dil) {
+  const tamam = new Set(veri.tamamlanan.ceviri);
+  let total = 0, k = 0, o = 0, z = 0;
+  CEVIRI_HAVUZU.forEach(g => {
+    if (g.dil === dil && tamam.has(g.id)) {
+      if (g.seviye === "KOLAY") { total += 2; k++; }
+      else if (g.seviye === "ORTA") { total += 4; o++; }
+      else { total += 6; z++; }
+    }
+  });
+  return { yuzde: Math.min(100, total), k, o, z };
+}
+
+/* =========================================================
+   UI RENDERING
+========================================================= */
+function renderAll() {
+  const seri = veri.seri;
+  const lvl = Math.floor(seri.xp / 200) + 1;
+  const kalan10 = 10 - ((veri.toplam_biten_sayac || 0) % 10);
+  document.getElementById("hdr-stats").textContent = `🔥 ${seri.gun}G • LVL ${lvl} • ${seri.xp} XP`;
+  document.getElementById("hdr-recall").textContent = `Tekrar: ${kalan10}`;
+
+  // Araştırma
+  const idx = veri.aktif.konu_idx;
+  const [baslik, odaklar] = ARASTIRMA_KONULARI[idx] || ARASTIRMA_KONULARI[0];
+  const detay = veri.konu_detay[String(idx)] || { ana: false, odaklar: [false, false, false] };
+  document.getElementById("lbl-ana-konu").textContent = `Ana Konu: ${baslik}`;
+  document.getElementById("chk-ana").checked = !!detay.ana;
+  document.getElementById("konu-meta").textContent = `✓ ${veri.tamamlanan.konu.length}/100 • ↻ ${veri.atlanan.konu.length}`;
+
+  const odCont = document.getElementById("odaklar-container");
+  odCont.innerHTML = "";
+  odaklar.forEach((od, i) => {
+    const lbl = document.createElement("label");
+    lbl.className = "flex items-start gap-2 cursor-pointer";
+    lbl.innerHTML = `
+      <input type="checkbox" id="chk-odak-${i}" onchange="onKonuCheckChange()" ${detay.odaklar?.[i] ? "checked" : ""} class="mt-0.5 w-4 h-4 accent-[#00f0ff] shrink-0">
+      <span class="text-xs text-[#9cd0e0] leading-snug">Odak ${i+1}: ${od}</span>
+    `;
+    odCont.appendChild(lbl);
+  });
+
+  // Ülkeler
+  const ulkeDoneCount = veri.tamamlanan.ulke.length;
+  document.getElementById("lbl-aktif-ulke").textContent = `HEDEF: ${veri.aktif.ulke.toUpperCase()}`;
+  document.getElementById("ulke-meta").textContent = `✓ ${ulkeDoneCount}/196 • ↻ ${veri.atlanan.ulke.length}`;
+  document.getElementById("ulke-progress-bar").style.width = `${(ulkeDoneCount / 196 * 100).toFixed(1)}%`;
+  renderCountryGrid();
+
+  // Görevler
+  document.getElementById("lbl-duzenleme").textContent = veri.aktif.duzenleme;
+  document.getElementById("duz-meta").textContent = `✓ ${veri.tamamlanan.duzenleme.length}/50 • ↻ ${veri.atlanan.duzenleme.length}`;
+
+  const tamamCev = new Set(veri.tamamlanan.ceviri);
+  const kolayKalan = CEVIRI_HAVUZU.filter(g => g.seviye === "KOLAY" && !tamamCev.has(g.id)).length;
+  const cevObj = CEVIRI_MAP[veri.aktif.ceviri_id] || CEVIRI_HAVUZU[0];
+  document.getElementById("lbl-ceviri").textContent = cevObj.metin;
+  document.getElementById("cev-meta").textContent = `✓ ${tamamCev.size}/390 • Kolay: ${kolayKalan}`;
+  document.getElementById("cev-mod").textContent = kolayKalan > 0 ? "MOD: %80 Kolay / %20 Orta" : "MOD: %60 Orta / %40 Zor";
+
+  document.getElementById("lbl-problem").textContent = veri.aktif.problem;
+  document.getElementById("prob-meta").textContent = `✓ ${veri.tamamlanan.problem.length}/50 • ↻ ${veri.atlanan.problem.length}`;
+
+  document.getElementById("lbl-hizli").textContent = veri.aktif.hizli;
+  document.getElementById("hizli-meta").textContent = `✓ ${veri.tamamlanan.hizli.length}/70 • ↻ ${veri.atlanan.hizli.length}`;
+
+  // Sözlük & Geçmiş
+  renderDictionary();
+  renderHistory();
+}
+
+function onKonuCheckChange() {
+  const idx = String(veri.aktif.konu_idx);
+  veri.konu_detay[idx] = {
+    ana: document.getElementById("chk-ana").checked,
+    odaklar: [0, 1, 2].map(i => !!document.getElementById(`chk-odak-${i}`)?.checked)
+  };
+  saveData();
+}
+
+function toggleCountryFilter() {
+  ulkeFilterMode = ulkeFilterMode === "ALL" ? "TODO" : (ulkeFilterMode === "TODO" ? "DONE" : "ALL");
+  const btn = document.getElementById("btn-ulke-filter");
+  btn.textContent = ulkeFilterMode === "ALL" ? "TÜMÜ" : (ulkeFilterMode === "TODO" ? "KALAN" : "BİTEN");
+  renderCountryGrid();
+}
+
+function renderCountryGrid() {
+  const q = (document.getElementById("ulke-search")?.value || "").trim().toLowerCase();
+  const doneSet = new Set(veri.tamamlanan.ulke);
+  const grid = document.getElementById("ulke-grid");
+  grid.innerHTML = "";
+
+  ULKELER_196.forEach(ulke => {
+    const isDone = doneSet.has(ulke);
+    if (ulkeFilterMode === "DONE" && !isDone) return;
+    if (ulkeFilterMode === "TODO" && isDone) return;
+    if (q && !ulke.toLowerCase().includes(q)) return;
+
+    const isMicro = MIKRO_ULKELER_SET.has(ulke);
+    const btn = document.createElement("button");
+    btn.className = `tap-btn text-left px-2.5 py-2 rounded-xl border text-[11px] font-semibold flex items-center justify-between gap-1 ${
+      isDone
+        ? "bg-[#00ff9d]/20 border-[#00ff9d] text-[#00ff9d]"
+        : "bg-[#050911] border-[#1f3b5c] text-[#cce5f5]"
+    }`;
+    btn.innerHTML = `<span class="truncate">${ulke}</span>${isMicro ? '<span class="mono text-[9px] text-[#00f0ff] shrink-0">●</span>' : ""}`;
+    btn.onclick = () => toggleCountry(ulke);
+    grid.appendChild(btn);
+  });
+}
+
+function toggleCountry(ulke) {
+  const list = veri.tamamlanan.ulke;
+  const idx = list.indexOf(ulke);
+  if (idx >= 0) {
+    list.splice(idx, 1);
+    showToast(`${ulke} kaldırıldı`, true);
+  } else {
+    list.push(ulke);
+    veri.atlanan.ulke = veri.atlanan.ulke.filter(x => x !== ulke);
+    veri.tamamlanan_kayit.push({
+      tarih: todayStr(0),
+      kategori: "ULKE",
+      kat_sira: list.length,
+      metin: ulke
+    });
+    updateStreak(60);
+    showToast(`✓ ${ulke} (+60 XP)`);
+  }
+  saveData();
+  renderAll();
+}
+
+/* =========================================================
+   SEKMELER & ALT GÖREVLER
+========================================================= */
+function switchTab(tab) {
+  ["arastirma","ulkeler","gorevler","sozluk","gecmis"].forEach(t => {
+    document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
+    const nav = document.getElementById(`nav-${t}`);
+    if (t === tab) {
+      nav.className = "tap-btn flex flex-col items-center py-1 rounded-xl text-[#00ff9d] bg-[#00ff9d]/10";
+    } else {
+      nav.className = "tap-btn flex flex-col items-center py-1 rounded-xl text-[#76a9b5]";
+    }
+  });
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function selectSubTask(id) {
+  activeSubTask = id;
+  const colors = { duzenleme: "#ffb84d", ceviri: "#b86bff", problem: "#ff5e7e", hizli: "#38bdf8" };
+  ["duzenleme","ceviri","problem","hizli"].forEach(k => {
+    document.getElementById(`card-${k}`).classList.toggle("hidden", k !== id);
+    const pill = document.getElementById(`pill-${k}`);
+    if (k === id) {
+      pill.style.background = colors[k];
+      pill.style.color = "#050911";
+    } else {
+      pill.style.background = "#0b1626";
+      pill.style.color = colors[k];
+    }
+  });
+}
+
+/* =========================================================
+   30 DK SAYAÇ
+========================================================= */
+function updateTimerUI() {
+  const m = String(Math.floor(timerSeconds / 60)).padStart(2, "0");
+  const s = String(timerSeconds % 60).padStart(2, "0");
+  document.getElementById("timer-display").textContent = `${m}:${s}`;
+}
+
+function toggleTimer() {
+  const btn = document.getElementById("btn-timer-toggle");
+  if (timerRunning) {
+    timerRunning = false;
+    clearInterval(timerInterval);
+    btn.textContent = "DEVAM";
+  } else {
+    timerRunning = true;
+    btn.textContent = "DURAKLAT";
+    timerInterval = setInterval(() => {
+      if (timerSeconds > 0) {
+        timerSeconds--;
+        updateTimerUI();
+      } else {
+        timerRunning = false;
+        clearInterval(timerInterval);
+        btn.textContent = "BAŞLAT";
+        showToast("✓ 30 dakikalık odak süren bitti!");
+      }
+    }, 1000);
+  }
+}
+
+function resetTimer() {
+  timerRunning = false;
+  clearInterval(timerInterval);
+  timerSeconds = 30 * 60;
+  updateTimerUI();
+  document.getElementById("btn-timer-toggle").textContent = "BAŞLAT";
+}
+
+/* =========================================================
+   SÖZLÜK
+========================================================= */
+function initDictDropdown() {
+  const sel = document.getElementById("sz-dil");
+  [...DILLER, "Diğer / Çoklu"].forEach(d => {
+    const opt = document.createElement("option");
+    opt.value = d;
+    opt.textContent = d;
+    sel.appendChild(opt);
+  });
+}
+
+function addWord() {
+  const dil = document.getElementById("sz-dil").value;
+  const kelime = document.getElementById("sz-kelime").value.trim();
+  const anlam = document.getElementById("sz-anlam").value.trim();
+  const kok = document.getElementById("sz-kok").value.trim();
+  if (!kelime || !anlam) {
+    showToast("Kelime ve anlam zorunlu!", true);
+    return;
+  }
+  veri.sozluk.push({ dil, kelime, anlam, kok });
+  saveData();
+  document.getElementById("sz-kelime").value = "";
+  document.getElementById("sz-anlam").value = "";
+  document.getElementById("sz-kok").value = "";
+  renderDictionary();
+  showToast("✓ Sözlüğe eklendi");
+}
+
+function deleteWord(index) {
+  veri.sozluk.splice(index, 1);
+  saveData();
+  renderDictionary();
+}
+
+function renderDictionary() {
+  const q = (document.getElementById("sz-search")?.value || "").trim().toLowerCase();
+  const list = document.getElementById("sozluk-list");
+  list.innerHTML = "";
+  let shown = 0;
+
+  veri.sozluk.forEach((item, idx) => {
+    const hay = `${item.dil} ${item.kelime} ${item.anlam} ${item.kok}`.toLowerCase();
+    if (q && !hay.includes(q)) return;
+    shown++;
+    const div = document.createElement("div");
+    div.className = "p-2.5 rounded-xl bg-[#050911] border border-[#1f3b5c] flex items-start justify-between gap-2";
+    div.innerHTML = `
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5 mb-0.5">
+          <span class="mono text-[10px] px-1.5 py-0.5 rounded bg-[#0f3d5e] text-[#00f0ff]">${item.dil}</span>
+          <span class="font-bold text-white text-xs truncate">${item.kelime}</span>
+        </div>
+        <div class="text-xs text-[#cce5f5]">${item.anlam}</div>
+        ${item.kok ? `<div class="text-[11px] text-[#00ff9d] mt-0.5">Kök/Not: ${item.kok}</div>` : ""}
+      </div>
+      <button onclick="deleteWord(${idx})" class="tap-btn px-2 py-1 rounded-lg bg-[#3b1925] text-[#ff5e7e] mono text-[10px] shrink-0">Sil</button>
+    `;
+    list.appendChild(div);
+  });
+
+  if (!shown) {
+    list.innerHTML = `<div class="text-center text-[#5a7994] text-xs py-4">Henüz kayıt bulunamadı.</div>`;
+  }
+  document.getElementById("sozluk-count").textContent = `${shown} / ${veri.sozluk.length} kayıt`;
+}
+
+/* =========================================================
+   GEÇMİŞ
+========================================================= */
+const GECMIS_KATS = [
+  ["konu","Araştırma"],["ulke","Ülkeler"],["duzenleme","Düzenleme"],
+  ["ceviri","Çeviri"],["problem","Problem"],["hizli","Hızlı Doz"]
+];
+
+function renderHistory() {
+  const bar = document.getElementById("gecmis-kat-bar");
+  bar.innerHTML = "";
+  GECMIS_KATS.forEach(([id, ad]) => {
+    const b = document.createElement("button");
+    b.className = `tap-btn px-3 py-1.5 rounded-full mono text-[10px] font-bold shrink-0 ${
+      activeGecmisKat === id
+        ? "bg-[#00f0ff] text-[#050911]"
+        : "bg-[#0b1626] text-[#9cd0e0] border border-[#1f3b5c]"
+    }`;
+    b.textContent = ad;
+    b.onclick = () => { activeGecmisKat = id; renderHistory(); };
+    bar.appendChild(b);
+  });
+
+  const formatItem = (kat, item) => {
+    if (kat === "konu") return ARASTIRMA_KONULARI[Number(item)]?.[0] || item;
+    if (kat === "ceviri") return CEVIRI_MAP[item]?.metin || item;
+    return item;
+  };
+
+  const tList = veri.tamamlanan[activeGecmisKat] || [];
+  document.getElementById("gecmis-tamam-title").textContent = `✓ TAMAMLANANLAR (${tList.length})`;
+  const tEl = document.getElementById("gecmis-tamam-list");
+  tEl.innerHTML = tList.length
+    ? tList.map((it, i) => `<div class="p-2 rounded-lg bg-[#050911] border border-[#1a344f]">#${i+1} ${formatItem(activeGecmisKat, it)}</div>`).join("")
+    : `<div class="text-[#5a7994] py-2">Henüz tamamlanan görev yok.</div>`;
+
+  const aList = veri.atlanan[activeGecmisKat] || [];
+  document.getElementById("gecmis-atla-title").textContent = `↻ ATLANAN / BEKLEYENLER (${aList.length})`;
+  const aEl = document.getElementById("gecmis-atla-list");
+  aEl.innerHTML = "";
+  if (!aList.length) {
+    aEl.innerHTML = `<div class="text-[#5a7994] py-2">Bekleyen görev yok.</div>`;
+  } else {
+    aList.forEach(val => {
+      const row = document.createElement("div");
+      row.className = "p-2 rounded-lg bg-[#050911] border border-[#3b2f13] flex items-center justify-between gap-2";
+      row.innerHTML = `<span class="leading-snug">${formatItem(activeGecmisKat, val)}</span>`;
+      const btn = document.createElement("button");
+      btn.className = "tap-btn px-2 py-1 rounded bg-[#0f3d5e] text-[#00f0ff] mono text-[9px] font-bold shrink-0";
+      btn.textContent = "GETİR";
+      btn.onclick = () => {
+        if (activeGecmisKat === "konu") { veri.aktif.konu_idx = Number(val); switchTab("arastirma"); }
+        else if (activeGecmisKat === "ceviri") { veri.aktif.ceviri_id = val; switchTab("gorevler"); selectSubTask("ceviri"); }
+        else if (activeGecmisKat === "ulke") { veri.aktif.ulke = val; switchTab("ulkeler"); }
+        else { veri.aktif[activeGecmisKat] = val; switchTab("gorevler"); selectSubTask(activeGecmisKat); }
+        saveData();
+        renderAll();
+        showToast("Ekrana getirildi");
+      };
+      row.appendChild(btn);
+      aEl.appendChild(row);
+    });
+  }
+}
+
+/* =========================================================
+   MODALLAR: 10-GÖREV HATIRLATMA, BAŞARIMLAR, DİL %, RAPOR, YEDEK
+========================================================= */
+function openModal(title, html) {
+  document.getElementById("modal-title").textContent = title;
+  document.getElementById("modal-body").innerHTML = html;
+  document.getElementById("modal-overlay").classList.remove("hidden");
+}
+
+function closeModal() {
+  document.getElementById("modal-overlay").classList.add("hidden");
+}
+
+function closeModalOnBg(e) {
+  if (e.target.id === "modal-overlay") closeModal();
+}
+
+function openRecallModal() {
+  const kayitlar = veri.tamamlanan_kayit;
+  if (!kayitlar.length) return;
+  const sec = randChoice(kayitlar);
+  openModal("↺ 10 GÖREV HATIRLATMASI", `
+    <div class="mono text-[11px] text-[#00ff9d] font-bold">${sec.kategori} • #${sec.kat_sira || 1} • ${sec.tarih}</div>
+    <div class="p-3 rounded-xl bg-[#050911] border border-[#00ff9d]/60 text-sm font-bold text-white leading-snug">${sec.metin}</div>
+    <div class="text-[#9cd0e0]">Defterindeki veya notlarındaki ilgili bölüme hızlıca göz atıp ana fikri hatırla.</div>
+    <button onclick="closeModal()" class="tap-btn w-full py-2.5 rounded-xl bg-[#008f7a] text-white mono text-xs font-bold mt-2">OKUDUM, KAPAT</button>
+  `);
+}
+
+function openAchievements() {
+  const t = veri.tamamlanan;
+  const totalDone = Object.values(t).reduce((a, b) => a + b.length, 0);
+  const kolayBitenDil = DILLER.filter(d => calcLangPct(d).k >= 15).length;
+
+  const list = [
+    ["İlk Kıvılcım", "Herhangi bir kategoride 1 görev tamamla", totalDone >= 1],
+    ["Haftalık Disiplin", "7 günlük kesintisiz seri yap", veri.seri.gun >= 7],
+    ["Demir İrade", "30 günlük kesintisiz seri yap", veri.seri.gun >= 30],
+    ["Araştırmacı Çırak", "5 araştırma konusu bitir", t.konu.length >= 5],
+    ["Bilgi Mimarı", "25 araştırma konusu bitir", t.konu.length >= 25],
+    ["Dünya Gezgini", "10 ülke keşfet ve işaretle", t.ulke.length >= 10],
+    ["Küresel Kaşif", "50 ülke keşfet ve işaretle", t.ulke.length >= 50],
+    ["Kök Avcısı", "Sözlüğe 10 kelime/kök ekle", veri.sozluk.length >= 10],
+    ["Büyük Sözlükçü", "Sözlüğe 50 kelime/kök ekle", veri.sozluk.length >= 50],
+    ["Poliglot Başlangıcı", "10 çeviri görevi tamamla", t.ceviri.length >= 10],
+    ["Dil Fatihi", "En az 1 dilde tüm kolay görevleri bitir", kolayBitenDil >= 1],
+    ["Problem Çözücü", "10 karmaşık problem çöz", t.problem.length >= 10],
+    ["Sınav Koruyucu", "10 Hızlı Doz görevi tamamla", (t.hizli || []).length >= 10],
+    ["Usta Terminal", "1000 XP barajını aş", veri.seri.xp >= 1000]
+  ];
+
+  const acik = list.filter(x => x[2]).length;
+  const html = `
+    <div class="mono text-[#ffb84d] font-bold text-center mb-2">${acik} / ${list.length} ROZET AÇILDI</div>
+    <div class="grid grid-cols-1 gap-2">
+      ${list.map(([ad, ac, ok]) => `
+        <div class="p-2.5 rounded-xl border ${ok ? "bg-[#0b1e24] border-[#00ff9d]" : "bg-[#050911] border-[#1e2f45]"}">
+          <div class="mono font-bold text-xs ${ok ? "text-[#00ff9d]" : "text-[#667d94]"}">${ok ? "★" : "🔒"} ${ad}</div>
+          <div class="text-[11px] ${ok ? "text-[#9cd0e0]" : "text-[#536578]"} mt-0.5">${ac}</div>
+        </div>
+      `).join("")}
+    </div>
+  `;
+  openModal("◈ BAŞARIMLAR & ROZETLER", html);
+}
+
+function openLangProgress() {
+  const html = DILLER.map(dil => {
+    const { yuzde, k, o, z } = calcLangPct(dil);
+    const color = yuzde >= 70 ? "#00ff9d" : (yuzde >= 30 ? "#00f0ff" : "#b86bff");
+    return `
+      <div class="p-2.5 rounded-xl bg-[#050911] border border-[#1a2f4a]">
+        <div class="flex justify-between mono text-[11px] mb-1">
+          <span class="font-bold text-white">${dil.toUpperCase()}</span>
+          <span style="color:${color}" class="font-bold">%${yuzde}</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-[#0b1626] overflow-hidden mb-1">
+          <div class="h-full" style="width:${yuzde}%;background:${color}"></div>
+        </div>
+        <div class="mono text-[9px] text-[#76a9b5]">K:${k}/15 • O:${o}/10 • Z:${z}/5</div>
+      </div>
+    `;
+  }).join("");
+  openModal("◈ 13 DİL İLERLEME (K:%2 O:%4 Z:%6)", html);
+}
+
+function buildReportText() {
+  const start = todayStr(-6);
+  const end = todayStr(0);
+  const kayitlar = veri.tamamlanan_kayit.filter(k => k.tarih >= start);
+  const lvl = Math.floor(veri.seri.xp / 200) + 1;
+
+  const lines = [
+    `NEXUS HAFTALIK GELİŞİM RAPORU (${start} -> ${end})`,
+    "================================================",
+    `Güncel Seri : ${veri.seri.gun} Gün`,
+    `Seviye / XP : LVL ${lvl} (${veri.seri.xp} XP)`,
+    `Sözlük Kaydı: ${veri.sozluk.length}`,
+    `Hızlı Doz   : ${veri.tamamlanan.hizli.length}/70`,
+    `Son 7 Gün   : ${kayitlar.length} görev`,
+    "",
+    "--- SON 7 GÜNDE TAMAMLANANLAR ---"
+  ];
+  if (!kayitlar.length) lines.push("Henüz tamamlanmış kayıt yok.");
+  else kayitlar.forEach(k => lines.push(`[${k.tarih}] (${k.kategori}${k.kat_sira ? " #" + k.kat_sira : ""}) ${k.metin}`));
+  lines.push("", "--- 13 DİL İLERLEME ---");
+  DILLER.forEach(d => {
+    const p = calcLangPct(d);
+    lines.push(`${d}: %${p.yuzde} (K:${p.k}/15 O:${p.o}/10 Z:${p.z}/5)`);
+  });
+  return lines.join("\n");
+}
+
+function openReport() {
+  const text = buildReportText();
+  openModal("◈ HAFTALIK GELİŞİM RAPORU", `
+    <textarea id="report-area" readonly class="w-full h-60 p-2.5 rounded-xl bg-[#050911] text-[#e8f7ff] mono text-[10px] border border-[#1f3b5c]">${text}</textarea>
+    <div class="grid grid-cols-2 gap-2">
+      <button onclick="copyReport()" class="tap-btn py-2.5 rounded-xl bg-[#0f3d5e] text-[#00f0ff] mono text-xs font-bold">KOPYALA</button>
+      <button onclick="downloadReport()" class="tap-btn py-2.5 rounded-xl bg-[#008f7a] text-white mono text-xs font-bold">.TXT İNDİR</button>
+    </div>
+  `);
+}
+
+function copyReport() {
+  const area = document.getElementById("report-area");
+  area.select();
+  document.execCommand("copy");
+  showToast("✓ Rapor kopyalandı");
+}
+
+function downloadReport() {
+  const blob = new Blob([buildReportText()], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `haftalik_ozet_${todayStr(0)}.txt`;
+  a.click();
+}
+
+function openBackup() {
+  openModal("💾 YEDEKLE / YÜKLE (JSON)", `
+    <p class="text-[#9cd0e0] leading-relaxed">
+      Bilgisayarındaki <b>NEXUS.exe</b> ile iPhone 11 arasında ilerlemeni taşımak için <b>veri_takip.json</b> dosyasını dışa/içe aktarabilirsin.
+    </p>
+    <button onclick="exportJSON()" class="tap-btn w-full py-3 rounded-xl bg-[#008f7a] text-white mono text-xs font-bold">⬇ veri_takip.json İNDİR (YEDEKLE)</button>
+    <label class="tap-btn block w-full text-center py-3 rounded-xl bg-[#0f3d5e] text-[#00f0ff] mono text-xs font-bold cursor-pointer border border-[#00f0ff]/40">
+      ⬆ veri_takip.json YÜKLE (PC'DEN AKTAR)
+      <input type="file" accept=".json,application/json" onchange="importJSON(event)" class="hidden">
+    </label>
+  `);
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(veri, null, 2)], { type: "application/json;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "veri_takip.json";
+  a.click();
+  showToast("✓ veri_takip.json indirildi");
+}
+
+function importJSON(e) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      if (!parsed.aktif || !parsed.tamamlanan || !parsed.seri) {
+        showToast("Geçersiz JSON formatı!", true);
+        return;
+      }
+      saveData(parsed);
+      renderAll();
+      closeModal();
+      showToast("✓ Veriler başarıyla yüklendi!");
+    } catch {
+      showToast("Dosya okunamadı!", true);
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* =========================================================
+   ARKA PLAN CYBER GRID & PARÇACIK ANİMASYONU
+========================================================= */
+function startBgAnimation() {
+  const canvas = document.getElementById("bg-canvas");
+  const ctx = canvas.getContext("2d");
+  let w, h, scanY = 0, offset = 0;
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener("resize", resize);
+
+  const nodes = Array.from({ length: 18 }, () => ({
+    x: Math.random() * w,
+    y: Math.random() * h,
+    vx: (Math.random() - 0.5) * 0.35,
+    vy: (Math.random() - 0.5) * 0.35,
+    r: 1.8
+  }));
+
+  function loop() {
+    ctx.fillStyle = "#050911";
+    ctx.fillRect(0, 0, w, h);
+
+    // Hareketli ızgara
+    ctx.strokeStyle = "rgba(0, 240, 255, 0.06)";
+    ctx.lineWidth = 1;
+    offset = (offset + 0.35) % 50;
+    for (let x = 0; x < w; x += 50) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+    for (let y = offset; y < h; y += 50) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    // Parçacıklar
+    ctx.fillStyle = "rgba(0, 240, 255, 0.35)";
+    nodes.forEach(n => {
+      n.x += n.vx; n.y += n.vy;
+      if (n.x < 0 || n.x > w) n.vx *= -1;
+      if (n.y < 0 || n.y > h) n.vy *= -1;
+      ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // Tarama çizgisi
+    scanY = (scanY + 1.0) % h;
+    ctx.strokeStyle = "rgba(0, 255, 157, 0.12)";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, scanY); ctx.lineTo(w, scanY); ctx.stroke();
+
+    requestAnimationFrame(loop);
+  }
+  loop();
+}
+
+/* =========================================================
+   BAŞLAT
+========================================================= */
+window.onload = () => {
+  veri = loadData();
+  initDictDropdown();
+  renderAll();
+  updateTimerUI();
+  startBgAnimation();
+};
+</script>
+</body>
+</html>
